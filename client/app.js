@@ -1,0 +1,651 @@
+{
+'use strict';
+const E = window.Engine, Gv = window.Gov, RL = window.RoomLib, MAP = window.MAP;
+const $ = s => document.querySelector(s);
+const fmt = n => Math.round(n).toLocaleString('tr-TR');
+const pct = (v, d = 1) => '%' + (v * 100).toFixed(d).replace('.', ',');
+const n1 = v => (+v).toFixed(1).replace('.', ',');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} }, del(k) { try { localStorage.removeItem(k); } catch {} } };
+
+// ================= DİL =================
+const I18N = {
+  tr: { tagline:'Türkiye Siyaset Simülasyonu', h1:'Partini kur.', h2:'81 ili kazan.', h3:'Ülkeyi yönet.', lead:'Arkadaşlarınla aynı odaya gir. Parti kur, bir partinin başına geç ya da bağımsız aday ol. Vaat ver, miting yap, seçim gecesini canlı izle. Kazanırsan bütçeyi, meclisi ve dış politikayı sen yönet.', t1:'30 kişilik odalar', t2:'81 il · 600 sandalye', t3:'Koalisyon ve meclis oylamaları', t4:'Ekonomi ve dış politika', username:'Kullanıcı adı', enter:'Oyuna gir', training:'Antrenman modu (tek kişilik, botlara karşı)', rooms:'Odalar', refresh:'Yenile', join:'Katıl', createRoom:'Oda kur', roomName:'Oda adı', maxPlayers:'Oyuncu sınırı', botParties:'Bot parti', turnTime:'Hafta süresi', campaign:'Kampanya', quarterTime:'Çeyrek süresi', term:'Dönem', create:'Odayı kur', leaveRoom:'← Odadan çık', watch:'İzle', pickTitle:'Siyasete nasıl gireceksin?', joinParty:'Partiye katıl', foundParty:'Parti kur', indep:'Bağımsız aday ol', tapProv:'Bir ile dokun', tabProv:'İl', tabProm:'Vaatler', tabPoll:'Anket', tabNews:'Gündem', live:'CANLI · SEÇİM GECESİ', ballots:'Sandıklar açılıyor', opened:'Açılan sandık', seeResults:'Sonuçları gör', chatAll:'Genel', chatParty:'Parti', send:'Gönder', ready:'Hazırım', notReady:'Hazır', waitAll:'Herkes bekleniyor', noRooms:'Henüz oda yok. İlk odayı sen kur!', offline:'Sunucuya ulaşılamadı. Antrenman modunu oynayabilirsin.' },
+  en: { tagline:'Turkish Politics Simulator', h1:'Found your party.', h2:'Win 81 provinces.', h3:'Run the country.', lead:'Join a room with friends. Found a party, take over one, or run as an independent. Make promises, hold rallies, watch election night live. Win, and you run the budget, parliament and foreign policy.', t1:'30-player rooms', t2:'81 provinces · 600 seats', t3:'Coalitions and votes', t4:'Economy and diplomacy', username:'Username', enter:'Play', training:'Training mode (solo vs bots)', rooms:'Rooms', refresh:'Refresh', join:'Join', createRoom:'Create room', roomName:'Room name', maxPlayers:'Max players', botParties:'Bot parties', turnTime:'Week length', campaign:'Campaign', quarterTime:'Quarter length', term:'Term', create:'Create room', leaveRoom:'← Leave room', watch:'Watch', pickTitle:'How will you enter politics?', joinParty:'Join a party', foundParty:'Found a party', indep:'Run independent', tapProv:'Tap a province', tabProv:'Province', tabProm:'Promises', tabPoll:'Polls', tabNews:'News', live:'LIVE · ELECTION NIGHT', ballots:'Counting the votes', opened:'Ballots counted', seeResults:'See results', chatAll:'All', chatParty:'Party', send:'Send', ready:'Ready', notReady:'Ready', waitAll:'Waiting for everyone', noRooms:'No rooms yet. Create the first one!', offline:'Server unreachable. You can play training mode.' },
+  ru: { tagline:'Симулятор политики Турции', h1:'Создай партию.', h2:'Выиграй 81 провинцию.', h3:'Управляй страной.', lead:'Заходи в комнату с друзьями. Создай партию, возглавь существующую или иди независимым кандидатом. Давай обещания, проводи митинги, смотри ночь выборов вживую.', t1:'Комнаты до 30 игроков', t2:'81 провинция · 600 мест', t3:'Коалиции и голосования', t4:'Экономика и дипломатия', username:'Имя пользователя', enter:'Играть', training:'Тренировка (один против ботов)', rooms:'Комнаты', refresh:'Обновить', join:'Войти', createRoom:'Создать комнату', roomName:'Название', maxPlayers:'Игроков', botParties:'Боты', turnTime:'Длина недели', campaign:'Кампания', quarterTime:'Длина квартала', term:'Срок', create:'Создать', leaveRoom:'← Выйти', watch:'Смотреть', pickTitle:'Как ты придёшь в политику?', joinParty:'Вступить в партию', foundParty:'Создать партию', indep:'Независимый кандидат', tapProv:'Выбери провинцию', tabProv:'Провинция', tabProm:'Обещания', tabPoll:'Опросы', tabNews:'Новости', live:'ПРЯМОЙ ЭФИР · НОЧЬ ВЫБОРОВ', ballots:'Подсчёт голосов', opened:'Подсчитано', seeResults:'Результаты', chatAll:'Общий', chatParty:'Партия', send:'Отправить', ready:'Готов', notReady:'Готов', waitAll:'Ждём всех', noRooms:'Комнат пока нет. Создай первую!', offline:'Сервер недоступен. Доступен режим тренировки.' },
+  ar: { tagline:'محاكاة السياسة التركية', h1:'أسّس حزبك.', h2:'اكسب 81 ولاية.', h3:'احكم البلاد.', lead:'ادخل غرفة مع أصدقائك. أسّس حزبًا أو تولَّ قيادة حزب أو ترشّح مستقلًا. قدّم الوعود، نظّم التجمعات، وتابع ليلة الانتخابات مباشرة.', t1:'غرف حتى 30 لاعبًا', t2:'81 ولاية · 600 مقعد', t3:'تحالفات وتصويت', t4:'اقتصاد وسياسة خارجية', username:'اسم المستخدم', enter:'ادخل اللعبة', training:'وضع التدريب (فردي ضد الروبوتات)', rooms:'الغرف', refresh:'تحديث', join:'انضم', createRoom:'إنشاء غرفة', roomName:'اسم الغرفة', maxPlayers:'عدد اللاعبين', botParties:'أحزاب آلية', turnTime:'مدة الأسبوع', campaign:'الحملة', quarterTime:'مدة الربع', term:'الولاية', create:'أنشئ الغرفة', leaveRoom:'→ مغادرة', watch:'مشاهدة', pickTitle:'كيف ستدخل السياسة؟', joinParty:'انضم إلى حزب', foundParty:'أسّس حزبًا', indep:'ترشّح مستقلًا', tapProv:'اختر ولاية', tabProv:'الولاية', tabProm:'الوعود', tabPoll:'الاستطلاع', tabNews:'الأخبار', live:'مباشر · ليلة الانتخابات', ballots:'فرز الأصوات', opened:'نسبة الفرز', seeResults:'النتائج', chatAll:'عام', chatParty:'الحزب', send:'إرسال', ready:'جاهز', notReady:'جاهز', waitAll:'بانتظار الجميع', noRooms:'لا توجد غرف بعد. أنشئ أول غرفة!', offline:'تعذّر الوصول إلى الخادم. يمكنك اللعب في وضع التدريب.' },
+};
+const LANGS = [['tr','TR'],['en','EN'],['ru','RU'],['ar','AR']];
+let lang = store.get('kursu_lang') || (() => { const n = (navigator.language || 'tr').slice(0, 2).toLowerCase(); return I18N[n] ? n : 'tr'; })();
+const t = k => (I18N[lang] && I18N[lang][k]) || I18N.tr[k] || k;
+function applyLang() {
+  document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  document.querySelectorAll('[data-i]').forEach(el => { el.textContent = t(el.dataset.i); });
+  const html = LANGS.map(([k, l]) => `<button type="button" data-lang="${k}" class="${k === lang ? 'on' : ''}">${l}</button>`).join('');
+  $('#langs').innerHTML = html; $('#langs2').innerHTML = html;
+  if (st) render();
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-lang]'); if (b) { lang = b.dataset.lang; store.set('kursu_lang', lang); applyLang(); } });
+
+// ================= GENEL =================
+let auth = null, net = null, S = null, st = null, myUid = null, clockOff = 0, provCache = {};
+let screen = null, spectate = false, sel = null, tab = 'il', gsel = null, gtab = 'ozet', unreadNews = 0;
+let chatMsgs = [], chatOpen = false, chatCh = 'all', chatUnread = 0;
+let nightKey = null, nightShown = false, termKey = null, pickMode = 'party', pickColor = null;
+const eventQueue = [];
+
+function show(id) { screen = id; document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); $('#chatFab').hidden = !S || id === 'login' || id === 'lobby'; }
+function toast(msg, ok = true) { const el = $('#toast'); el.textContent = msg; el.style.borderColor = ok ? 'rgba(47,191,113,.5)' : 'rgba(229,72,77,.6)'; el.classList.add('on'); clearTimeout(el._h); el._h = setTimeout(() => el.classList.remove('on'), 2600); }
+const modalOpen = () => $('#modal').classList.contains('on');
+function openModal(html, opts = {}) { $('#modalBox').innerHTML = (opts.lock ? '' : '<button class="x" data-close>×</button>') + html; $('#modal').classList.add('on'); $('#modal').dataset.lock = opts.lock ? '1' : ''; $('#modal')._after = opts.after || null; }
+function closeModal() { $('#modal').classList.remove('on'); $('#modal').dataset.lock = ''; const a = $('#modal')._after; $('#modal')._after = null; if (a) a(); setTimeout(nextEvent, 50); }
+$('#modal').addEventListener('click', e => { if ((e.target.id === 'modal' && !$('#modal').dataset.lock) || e.target.closest('[data-close]')) closeModal(); });
+function queueEvent(fn) { eventQueue.push(fn); if (!modalOpen()) nextEvent(); }
+function nextEvent() { if (modalOpen()) return; const f = eventQueue.shift(); if (f) f(); }
+
+const meU = () => st && st.users[myUid];
+const myP = () => { const u = meU(); return u && u.party != null ? st.parties[u.party] : null; };
+const isLeader = () => { const p = myP(); return !!p && p.leader === myUid; };
+const now = () => Date.now() + clockOff;
+function provsFor(seed) { if (!provCache[seed]) provCache = { [seed]: E.buildProvinces(MAP, seed) }; return provCache[seed]; }
+
+// ================= GİRİŞ & LOBİ =================
+const api = (p, b) => fetch(p, b ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) } : undefined).then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Hata'); return j; });
+let serverOk = location.protocol !== 'file:';
+async function boot() {
+  applyLang();
+  setTimeout(async () => {
+    $('#intro').classList.add('gone');
+    const tok = store.get('kursu_token');
+    if (serverOk && tok) { try { auth = await api('/api/me', { token: tok }); auth.token = tok; return enterLobby(); } catch (e) { if (/geçersiz/i.test(e.message)) store.del('kursu_token'); else serverOk = false; } }
+    show('login'); if (!serverOk) $('#lErr').textContent = t('offline');
+  }, 1700);
+}
+$('#loginForm').addEventListener('submit', async e => {
+  e.preventDefault(); $('#lErr').textContent = '';
+  try { auth = await api('/api/login', { name: $('#lName').value.trim() }); store.set('kursu_token', auth.token); enterLobby(); }
+  catch (er) { $('#lErr').textContent = er.message === 'Failed to fetch' || /JSON|Unexpected/.test(er.message) ? t('offline') : er.message; }
+});
+$('#offlineBtn').onclick = () => startLocal();
+async function enterLobby() {
+  show('lobby'); $('#meName').textContent = '@' + auth.name;
+  const code = (location.hash || '').slice(1).toUpperCase();
+  if (/^[A-Z0-9]{6}$/.test(code)) return enterRoom(code);
+  loadRooms();
+}
+const PHASE_LABEL = { campaign: 'Kampanya', night: 'Seçim gecesi', coalition: 'Koalisyon görüşmesi', govern: 'Yönetim', termend: 'Dönem sonu' };
+async function loadRooms() {
+  try {
+    const list = await api('/api/rooms');
+    $('#roomList').innerHTML = list.length ? list.map(r => `<div class="roomc"><div class="t"><b>${esc(r.name)}</b><small>${r.players}/${r.max} oyuncu · ${r.online} çevrimiçi · ${PHASE_LABEL[r.phase] || r.phase}${r.phase === 'campaign' ? ' · hafta ' + Math.min(r.week, r.maxWeeks) + '/' + r.maxWeeks : r.q ? ' · ' + r.q + '. çeyrek' : ''}</small><div class="code">${esc(r.id)}</div></div><button class="btn primary" style="padding:9px 16px;font-size:13px" data-room="${esc(r.id)}" ${r.players >= r.max ? 'disabled' : ''}>${t('join')}</button></div>`).join('') : `<p class="empty">${t('noRooms')}</p>`;
+  } catch (e) { $('#roomList').innerHTML = `<p class="empty">${esc(e.message)}</p>`; }
+}
+$('#refreshRooms').onclick = loadRooms;
+$('#roomList').onclick = e => { const b = e.target.closest('[data-room]'); if (b) enterRoom(b.dataset.room); };
+$('#codeForm').onsubmit = e => { e.preventDefault(); const c = $('#codeIn').value.trim().toUpperCase(); if (/^[A-Z0-9]{6}$/.test(c)) enterRoom(c); else toast('Oda kodu 6 karakter', false); };
+$('#createForm').onsubmit = async e => {
+  e.preventDefault(); $('#cErr').textContent = '';
+  try {
+    const r = await api('/api/rooms', { token: auth.token, name: $('#cName').value.trim() || `${auth.name} odası`, opts: { maxPlayers: +$('#cMax').value, bots: +$('#cBots').value, turnSec: +$('#cTurn').value, weeks: +$('#cWeeks').value, govSec: +$('#cGov').value, termQ: +$('#cTerm').value } });
+    enterRoom(r.id);
+  } catch (er) { $('#cErr').textContent = er.message; }
+};
+
+// ================= AĞ =================
+function enterRoom(id) {
+  if (net) net.close();
+  S = null; st = null; spectate = false; chatMsgs = []; nightKey = null; termKey = null; sel = null; gsel = null;
+  try { history.replaceState(null, '', '#' + id); } catch {}
+  const url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/rooms/' + id + '/ws?token=' + encodeURIComponent(auth.token);
+  let ws = null, tries = 0, closed = false, pingT = null;
+  const open = () => {
+    ws = new WebSocket(url);
+    ws.onopen = () => { tries = 0; };
+    ws.onmessage = e => { try { onMsg(JSON.parse(e.data)); } catch (er) { console.error(er); } };
+    ws.onclose = ev => { if (closed) return; if (tries > 6) { toast('Odaya bağlanılamadı', false); leaveRoom(); return; } toast('Bağlantı koptu, yeniden bağlanılıyor…', false); setTimeout(open, Math.min(8000, 600 * 2 ** tries++)); };
+  };
+  open();
+  pingT = setInterval(() => { if (ws && ws.readyState === 1) ws.send('{"t":"ping"}'); }, 25000);
+  net = { id, local: false, send: m => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); else toast('Bağlantı bekleniyor…', false); }, close: () => { closed = true; clearInterval(pingT); try { ws.close(); } catch {} } };
+}
+function startLocal() {
+  if (net) net.close();
+  S = null; st = null; spectate = false; chatMsgs = []; nightKey = null; termKey = null;
+  const room = RL.Room.create({ id: 'LOCAL1', name: 'Antrenman', owner: 'me', opts: { turnSec: 0, govSec: 0, maxPlayers: 1, bots: 5, weeks: 8, termQ: 20 }, map: MAP, seed: Date.now() & 0x7fffffff, now: Date.now() });
+  room.opts.nightSec = 0; room.opts.termEndSec = 0;
+  const deliver = out => { for (const o of out) if (o.to === '*' || o.to === 'me') onMsg(JSON.parse(JSON.stringify(o.msg))); };
+  const iv = setInterval(() => deliver(room.tick(Date.now())), 1000);
+  net = { id: 'LOCAL1', local: true, send: m => setTimeout(() => deliver(room.handle('me', m, Date.now())), 0), close: () => clearInterval(iv) };
+  deliver(room.connect('me', auth ? auth.name : 'Sen', Date.now()));
+  window.__kursuLocal = room; // yalnızca antrenman modu: geliştirici testi
+}
+function leaveRoom() {
+  if (net) net.close(); net = null; S = null; st = null;
+  try { history.replaceState(null, '', location.pathname); } catch {}
+  $('#chat').classList.remove('on'); $('#voteBar').classList.remove('on');
+  if (auth && serverOk) enterLobby(); else show('login');
+}
+function send(m) { if (net) net.send(m); }
+
+function onMsg(m) {
+  switch (m.t) {
+    case 'welcome': myUid = m.you; clockOff = m.now - Date.now(); chatMsgs = m.chat || []; renderChat(); break;
+    case 'state': {
+      const prevPhase = S && S.phase;
+      S = m.s; st = Object.assign({}, S.st, { provs: provsFor(S.st.seed) });
+      if (prevPhase && prevPhase !== S.phase) onPhase(prevPhase);
+      route(); break;
+    }
+    case 'err': toast(m.msg, false); break;
+    case 'toast': toast(m.msg, true); break;
+    case 'chat': chatMsgs.push(m.m); if (chatMsgs.length > 200) chatMsgs.shift(); if (!chatOpen && m.m.uid !== myUid) { chatUnread++; } renderChat(); break;
+    case 'vote': queueEvent(() => showVote(m.v)); break;
+    case 'report': queueEvent(() => yearReport(m.r)); break;
+    case 'partyVote': queueEvent(() => openModal(`<div class="sub">PARTİ İÇİ OYLAMA</div><div class="h3" style="margin-top:4px">Bakan değişikliği</div><div class="vt"><div><b>${m.r.yes}</b><small>Evet</small></div><div><b>${m.r.no}</b><small>Hayır</small></div></div><div class="verdict" style="color:${m.r.ok ? 'var(--ok)' : 'var(--bad)'}">${m.r.ok ? 'Bakan değişti' : 'Bakan görevde kaldı'}</div><button class="btn primary" style="width:100%;margin-top:14px" data-close>Tamam</button>`)); break;
+    case 'full': toast('Oda dolu.', false); leaveRoom(); break;
+  }
+}
+function onPhase(prev) {
+  unreadNews++;
+  if (S.phase === 'campaign' && prev === 'termend') { toast('Yeni seçim kampanyası başladı!'); tab = 'gundem'; }
+  if (S.phase === 'govern' && prev !== 'govern') { gtab = 'ozet'; }
+}
+
+// ================= YÖNLENDİRME =================
+function route() {
+  if (!S) return;
+  const inParty = !!myP();
+  if (!inParty && !spectate && S.phase !== 'night') return renderPick();
+  if (S.phase === 'campaign') { if (screen !== 'game') { show('game'); buildMap($('#map')); } render(); }
+  else if (S.phase === 'night') { if (nightKey !== st.term) { nightKey = st.term; nightShown = false; startNight(); } else if (nightShown) renderResults(); }
+  else if (S.phase === 'coalition') { if (screen !== 'results') show('results'); renderResults(); }
+  else if (S.phase === 'govern' || S.phase === 'termend') {
+    if (screen !== 'gov') { show('gov'); buildMap($('#gmap')); }
+    gRender();
+    if (S.phase === 'termend' && termKey !== st.term) { termKey = st.term; queueEvent(termEndModal); }
+  }
+  renderVoteBar();
+}
+function render() { if (!st) return; if (screen === 'game') renderCampaign(); else if (screen === 'gov') gRender(); else if (screen === 'results') renderResults(); else if (screen === 'pick') renderPick(); }
+
+// ================= HARİTA =================
+function buildMap(svg) {
+  svg.setAttribute('viewBox', `0 0 ${MAP.w} ${MAP.h}`);
+  svg.innerHTML = MAP.provs.map((p, i) => `<path data-i="${i}" d="${p.d}"><title>${esc(p.n)}</title></path>`).join('');
+}
+$('#map').addEventListener('click', e => { const i = e.target.getAttribute('data-i'); if (i != null) { sel = +i; $('#mapHint').style.display = 'none'; setTab('il'); } });
+$('#gmap').addEventListener('click', e => { const i = e.target.getAttribute('data-i'); if (i != null) { gsel = +i; gSetTab('il'); } });
+function provColor(i) {
+  const s = st.polls.prov[i]; let a = 0; s.forEach((v, j) => { if (v > s[a]) a = j; });
+  let b = -1; s.forEach((v, j) => { if (j !== a && (b < 0 || v > s[b])) b = j; });
+  return [st.parties[a].color, Math.min(1, 0.6 + (s[a] - (b < 0 ? 0 : s[b])) * 2.5)];
+}
+function paintMap() {
+  document.querySelectorAll('#map path').forEach(el => { const i = +el.dataset.i; const [c, o] = provColor(i); el.style.fill = c; el.style.fillOpacity = o; el.classList.toggle('sel', i === sel); });
+  const s = $('#map path.sel'); if (s) s.parentNode.appendChild(s);
+}
+
+// ================= ZAMANLAYICI & HAZIR =================
+function activeUsers() { return Object.keys(S.online).filter(u => S.online[u] && st.users[u] && st.users[u].party != null); }
+function timerText() {
+  if (!S) return '';
+  if (S.paused) return '⏸';
+  if (!S.deadline) return net && net.local ? '' : t('waitAll');
+  const s = Math.max(0, Math.ceil((S.deadline - now()) / 1000));
+  return `⏱ ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+function readyLabel() {
+  const act = activeUsers(); const r = act.filter(u => S.ready[u]).length; const on = !!S.ready[myUid];
+  return [(on ? '✓ ' : '') + t('ready') + (act.length > 1 ? ` ${r}/${act.length}` : ''), on];
+}
+setInterval(() => {
+  if (!S) return;
+  const tt = timerText();
+  for (const id of ['#hTimer', '#gTimer']) { const el = $(id); if (el) { el.textContent = tt; el.hidden = !tt; el.classList.toggle('low', S.deadline && S.deadline - now() < 10000); } }
+  renderVoteBarTimer();
+}, 500);
+function setReadyBtn(el) { const [l, on] = readyLabel(); el.textContent = l; el.classList.toggle('on', on); el.disabled = !myP(); }
+$('#readyBtn').onclick = () => { const u = meU(); if (!S.ready[myUid] && u && u.ap > 0 && !$('#readyBtn')._w) { $('#readyBtn')._w = 1; toast(`Daha ${u.ap} AP'n var. Yine de hazır olmak için tekrar bas.`, false); return; } $('#readyBtn')._w = 0; send({ t: 'ready', v: !S.ready[myUid] }); };
+$('#gReady').onclick = () => send({ t: 'ready', v: !S.ready[myUid] });
+
+// ================= PARTİ SEÇİMİ =================
+function renderPick() {
+  if (screen !== 'pick') show('pick');
+  $('#pickRoom').textContent = `${S.name} · ${S.id}`;
+  document.querySelectorAll('#pickSeg button').forEach(b => b.classList.toggle('on', b.dataset.m === pickMode));
+  const b = $('#pickBody');
+  if (pickMode === 'party') {
+    const list = st.parties.filter(p => !p.independent);
+    b.innerHTML = `<div class="plist">${list.map(p => { const mem = [p.leader, ...p.members].filter(Boolean).map(u => st.users[u] ? `<span class="${S.online[u] ? 'on-dot' : 'off-dot'}"></span>${esc(st.users[u].name)}` : '').join(' · ');
+      return `<div class="prom"><div class="logo" style="background:${p.color}">${esc(p.short)}</div><div class="t"><b>${esc(p.name)}</b><small>${p.leader ? 'Genel başkan: ' + esc(p.leaderName) : 'Yapay zeka yönetiyor · başına geçebilirsin'} · ${E.ideologyLabel(p.econ, p.soc)} · anket ${pct(st.polls.shown[p.id])}${S.phase === 'govern' && st.result ? ' · ' + (st.result.seats[p.id] || 0) + ' vekil' : ''}</small>${mem ? `<div class="members">${mem}</div>` : ''}</div><button data-joinp="${p.id}">${p.leader ? 'Üye ol' : 'Başına geç'}</button></div>`; }).join('')}</div>`;
+  } else if (pickMode === 'found') {
+    const used = new Set(st.parties.map(p => p.color));
+    if (!pickColor || used.has(pickColor)) pickColor = E.PARTY_COLORS.find(c => !used.has(c));
+    b.innerHTML = `<form class="card glass" id="foundForm" style="max-width:560px">
+      <div class="preview"><div class="logo" id="pvLogo" style="background:${pickColor}">YP</div><div><b id="pvName" class="serif" style="font-size:19px">Yeni Parti</b><div class="sub" id="pvIdeo">Merkez, ılımlı</div></div></div>
+      <div class="field row2"><div><label>Parti adı</label><input type="text" id="fName" maxlength="40" required placeholder="Örn. Umut Partisi"></div><div><label>Kısaltma</label><input type="text" id="fShort" maxlength="4" required placeholder="UP"></div></div>
+      <div class="field"><label>Parti rengi</label><div class="swatches">${E.PARTY_COLORS.map(c => `<button type="button" data-col="${c}" style="background:${c}" class="${c === pickColor ? 'sel' : ''} ${used.has(c) ? 'taken' : ''}"></button>`).join('')}</div></div>
+      ${ideoFields()}
+      <button class="btn gold" style="width:100%">Partiyi kur ve genel başkan ol</button>
+      <p class="sub" style="margin-top:8px">Genel başkan olarak ulusal vaatleri sen verirsin, partine katılan oyuncular il il kampanya yürütür.</p></form>`;
+    updPreview();
+  } else {
+    const opts = st.provs.map(p => [p.name, p.idx]).sort((a, c) => a[0].localeCompare(c[0], 'tr'));
+    const taken = new Set(st.parties.filter(p => p.independent).map(p => p.homeProv));
+    b.innerHTML = `<form class="card glass" id="indepForm" style="max-width:560px"><p class="sub" style="line-height:1.6;margin-bottom:14px">Bağımsız aday sadece kendi ilinde yarışır. Baraj yok. Ulusal vaat veremez ama yerel vaatleri ve mitingleriyle o ilden milletvekili çıkarabilir. Mecliste kilit oy olabilirsin.</p>
+      <div class="field"><label>Aday olacağın il</label><select id="iProv">${opts.map(([n, i]) => `<option value="${i}" ${taken.has(i) ? 'disabled' : ''}>${esc(n)} · ${st.provs[i].seats} vekil${taken.has(i) ? ' (dolu)' : ''}</option>`).join('')}</select></div>
+      ${ideoFields()}<button class="btn gold" style="width:100%">Bağımsız aday ol</button></form>`;
+  }
+}
+function ideoFields() { return `<div class="field"><label>Ekonomi</label><input type="range" id="fEcon" min="-100" max="100" value="0"><div class="axis"><span>Sol · devletçi</span><span>Sağ · serbest piyasa</span></div></div><div class="field"><label>Toplum</label><input type="range" id="fSoc" min="-100" max="100" value="0"><div class="axis"><span>Liberal</span><span>Muhafazakâr</span></div></div>`; }
+function updPreview() {
+  if (!$('#pvName')) return;
+  const name = $('#fName').value.trim() || 'Yeni Parti';
+  $('#pvName').textContent = name; $('#pvLogo').textContent = ($('#fShort').value.trim() || name.split(/\s+/).map(w => w[0]).join('').slice(0, 3)).toLocaleUpperCase('tr-TR');
+  $('#pvLogo').style.background = pickColor; $('#pvIdeo').textContent = E.ideologyLabel($('#fEcon').value / 100, $('#fSoc').value / 100);
+}
+$('#pickSeg').onclick = e => { const b = e.target.closest('button'); if (b) { pickMode = b.dataset.m; renderPick(); } };
+$('#pickBody').addEventListener('input', updPreview);
+$('#pickBody').addEventListener('click', e => {
+  const c = e.target.closest('[data-col]'); if (c) { pickColor = c.dataset.col; document.querySelectorAll('[data-col]').forEach(x => x.classList.toggle('sel', x === c)); updPreview(); return; }
+  const j = e.target.closest('[data-joinp]'); if (j) send({ t: 'join', mode: 'party', pid: +j.dataset.joinp });
+});
+$('#pickBody').addEventListener('submit', e => {
+  e.preventDefault();
+  if (e.target.id === 'foundForm') send({ t: 'join', mode: 'found', name: $('#fName').value, short: $('#fShort').value, color: pickColor, econ: $('#fEcon').value / 100, soc: $('#fSoc').value / 100 });
+  else send({ t: 'join', mode: 'indep', prov: +$('#iProv').value, econ: $('#fEcon').value / 100, soc: $('#fSoc').value / 100 });
+});
+$('#pickBack').onclick = leaveRoom;
+$('#watchBtn').onclick = () => { spectate = true; screen = null; route(); };
+
+// ================= KAMPANYA =================
+function setTab(x) { tab = x; document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === x)); if (x === 'gundem') unreadNews = 0; renderPanel(); }
+$('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) setTab(b.dataset.t); };
+function renderCampaign() {
+  const u = meU(), P = myP();
+  $('#hWeek').textContent = `Hafta ${Math.min(st.week, st.maxWeeks)}/${st.maxWeeks}${st.term > 1 ? ' · ' + st.term + '. dönem' : ''}`;
+  $('#hAp').innerHTML = 'AP ' + Array.from({ length: E.AP_PER_TURN }, (_, i) => `<i class="${u && i < u.ap ? '' : 'off'}"></i>`).join('');
+  if (P) { const cr = E.credibility(P); $('#hCred').textContent = 'Güven ' + pct(cr, 0); $('#hCred').style.color = cr < 0.8 ? 'var(--bad)' : ''; $('#hCred').hidden = false; } else $('#hCred').hidden = true;
+  setReadyBtn($('#readyBtn'));
+  const order = st.parties.map(p => p.id).sort((a, b) => st.polls.shown[b] - st.polls.shown[a]);
+  $('#stack').innerHTML = order.map(j => `<i style="width:${st.polls.shown[j] * 100}%;background:${st.parties[j].color}"></i>`).join('');
+  $('#legend').innerHTML = order.filter(j => !st.parties[j].independent || st.polls.shown[j] > 0.003).map(j => `<span><span class="dot" style="background:${st.parties[j].color}"></span>${P && j === P.id ? '<b>' : ''}${esc(st.parties[j].short)} ${pct(st.polls.shown[j])}${P && j === P.id ? '</b>' : ''}</span>`).join('');
+  if (sel == null && P && P.independent) sel = P.homeProv;
+  paintMap(); renderPanel();
+}
+function partyBars(shares, limit, hl) {
+  const ord = shares.map((v, j) => [v, j]).filter(([v]) => v > 0).sort((a, b) => b[0] - a[0]).slice(0, limit || 99);
+  const P = myP(); const mx = Math.max(ord.length ? ord[0][0] : 0.01, 0.01);
+  return ord.map(([v, j]) => `<div class="bar"><span>${P && j === P.id ? '<b>' : ''}${esc(st.parties[j].short)}${P && j === P.id ? '</b>' : ''}</span><span class="tr"><i style="width:${Math.min(100, v * 100 / mx)}%;background:${st.parties[j].color}"></i></span><span>${pct(v)}</span></div>`).join('');
+}
+function stars(v) { const n = Math.max(1, Math.min(5, Math.round(v * 30))); return '★'.repeat(n) + '☆'.repeat(5 - n); }
+function renderPanel() {
+  const b = $('#pbody'); if (!b) return;
+  b.innerHTML = tab === 'il' ? ilPanel() : tab === 'vaat' ? vaatPanel() : tab === 'anket' ? anketPanel() : gundemPanel();
+}
+function ilPanel() {
+  if (sel == null) return '<p class="empty">Haritada bir il seç.</p>';
+  const q = st.provs[sel], P = myP(), u = meU(); const ap = u ? u.ap : 0;
+  const needs = E.ISSUES.slice().sort((a, c) => q.need[c] - q.need[a]).slice(0, 4);
+  const mine = P ? P.promises.filter(x => x.prov === sel) : [];
+  const indepBlocked = P && P.independent && P.homeProv !== sel;
+  return `<div class="h3">${esc(q.name)}</div>
+  <div class="sub">${E.REGION_LABEL[q.region]} · ${fmt(q.pop)} nüfus · ${fmt(q.voters)} seçmen · <b style="color:var(--text)">${q.seats} milletvekili</b></div>
+  <div class="sec"><h4>Seçmenin öncelikleri</h4>${needs.map(k => `<div class="bar"><span>${E.ISSUE_LABEL[k]}</span><span class="tr"><i style="width:${q.need[k] * 100 / q.need[needs[0]]}%;background:var(--gold)"></i></span><span>${st.salience[k] > 1 ? '🔥' : ''}</span></div>`).join('')}</div>
+  <div class="sec"><h4>İl anketi</h4>${partyBars(st.polls.prov[sel], 5)}</div>
+  ${P ? `<div class="sec"><h4>Kampanya · ${ap} AP kaldı</h4>${indepBlocked ? '<p class="empty">Bağımsız aday olarak sadece kendi ilinde çalışabilirsin.</p>' : `
+    <div class="acts">
+      <button class="act" data-a="miting" ${ap < 3 ? 'disabled' : ''}><b>Miting</b><small>3 AP · il + komşular</small></button>
+      <button class="act" data-a="saha" ${ap < 1 ? 'disabled' : ''}><b>Saha çalışması</b><small>1 AP · sadece bu il</small></button>
+      <button class="act" data-a="reklam" ${ap < 4 ? 'disabled' : ''}><b>Reklam</b><small>4 AP · ${E.REGION_LABEL[q.region]}</small></button>
+      <button class="act" data-a="yerel" ${ap < 2 ? 'disabled' : ''}><b>Yerel vaat</b><small>2 AP · bu ile özel</small></button>
+    </div>`}</div>
+  <div class="sec"><h4>Partinin bu ildeki vaatleri</h4>${mine.length ? '<div class="plist">' + mine.map(x => { const d = E.PROMISE_BY_ID[x.id]; return `<div class="prom done"><div class="t"><b>${esc(d.t)}</b><small>${E.ISSUE_LABEL[d.i]} · ${d.c} milyar ₺${x.by && st.users[x.by] ? ' · ' + esc(st.users[x.by].name) : ''}</small></div></div>`; }).join('') + '</div>' : '<p class="empty">Henüz yerel vaat yok.</p>'}</div>` : '<p class="sub sec">İzleyici modundasın.</p>'}
+  <p class="sub" style="margin-top:14px">Komşu iller: ${esc(q.nb.map(i => st.provs[i].name).join(', '))}</p>`;
+}
+function budgetBlock(P) {
+  const space = P.independent ? 150 : E.FISCAL_SPACE;
+  const cost = E.promiseCost(P), cr = E.credibility(P), w = Math.min(100, cost / (space * 1.6) * 100);
+  return `<div class="card glass" style="padding:14px;border-radius:16px"><div style="display:flex;justify-content:space-between;font-size:13px"><span>Vaatlerin toplam maliyeti</span><b>${fmt(cost)} / ${fmt(space)} milyar ₺</b></div>
+    <div class="meter" style="margin-top:9px"><i style="width:${w}%;background:${cost > space ? 'var(--bad)' : 'var(--gold)'}"></i><span class="mark" style="left:${100 / 1.6}%"></span></div>
+    <div class="sub" style="margin-top:8px">Güvenilirlik <b style="color:${cr < .8 ? 'var(--bad)' : 'var(--ok)'}">${pct(cr, 0)}</b>. Bütçeyi aşan ya da ideolojiye ters vaatler seçmeni soğutur.</div></div>`;
+}
+function vaatPanel() {
+  const P = myP(); if (!P) return '<p class="empty">Bir partiye katıl.</p>';
+  const u = meU(); const lead = isLeader();
+  const nat = E.PROMISES.filter(d => d.s === 'N'); const local = P.promises.filter(x => x.prov != null);
+  return budgetBlock(P) + (P.independent ? '' : `
+  <div class="sec"><h4>Ulusal vaatler · 2 AP${lead ? '' : ' · sadece genel başkan verebilir'}</h4><div class="plist">${nat.map(d => { const has = P.promises.some(x => x.id === d.id);
+    const fit = d.lean && d.lean * P.econ < -0.1 ? ' · <span style="color:var(--bad)">ideolojine ters</span>' : '';
+    return `<div class="prom ${has ? 'done' : ''}"><div class="t"><b>${esc(d.t)}</b><small>${E.ISSUE_LABEL[d.i]}${st.salience[d.i] > 1 ? ' 🔥' : ''} · ${d.c ? d.c + ' milyar ₺' : 'maliyetsiz'}${fit}</small></div><button data-p="${d.id}" ${has || u.ap < 2 || !lead ? 'disabled' : ''}>${has ? 'Verildi' : 'Ver'}</button></div>`; }).join('')}</div></div>`) +
+  `<div class="sec"><h4>Yerel vaatler (${local.length})</h4>${local.length ? '<div class="plist">' + local.map(x => { const d = E.PROMISE_BY_ID[x.id]; return `<div class="prom done"><div class="t"><b>${esc(st.provs[x.prov].name)}: ${esc(d.t)}</b><small>${d.c} milyar ₺${x.by && st.users[x.by] ? ' · ' + esc(st.users[x.by].name) : ''}</small></div></div>`; }).join('') + '</div>' : '<p class="empty">Yerel vaat için haritadan il seç.</p>'}</div>`;
+}
+function spark() {
+  const H = st.pollHistory, W = 340, Ht = 110; if (H.length < 2) return '<p class="empty">Grafik ikinci haftadan itibaren görünür.</p>';
+  const max = Math.max(...H.flatMap(h => h.shares)) * 1.1; const P = myP();
+  const x = i => i / (H.length - 1) * (W - 10) + 5, y = v => Ht - 6 - (v || 0) / max * (Ht - 12);
+  return `<svg viewBox="0 0 ${W} ${Ht}" style="width:100%">${st.parties.map(p => `<polyline fill="none" stroke="${p.color}" stroke-width="${P && p.id === P.id ? 3 : 1.6}" stroke-linejoin="round" points="${H.map((h, i) => x(i) + ',' + y(h.shares[p.id])).join(' ')}"/>`).join('')}</svg>`;
+}
+function partyRow(p, val) {
+  const P = myP(); const mem = [p.leader, ...p.members].filter(u => u && st.users[u]);
+  return `<div class="party-row"><div class="logo" style="background:${p.color}">${esc(p.short)}</div><div class="t"><b>${esc(p.name)}</b>${P && P.id === p.id ? ' <span class="pill" style="padding:2px 8px">Senin partin</span>' : ''}<small>${p.leader ? esc(p.leaderName) : 'Yapay zeka'} · ${p.independent ? 'Bağımsız · ' + esc(st.provs[p.homeProv].name) : E.ideologyLabel(p.econ, p.soc)}</small>${mem.length ? `<div class="members">${mem.map(u => `<span class="${S.online[u] ? 'on-dot' : 'off-dot'}"></span>${esc(st.users[u].name)}${u === p.leader ? ' ★' : ''}`).join(' · ')}</div>` : ''}</div><div class="v">${val}</div></div>`;
+}
+function anketPanel() {
+  const ord = st.parties.slice().sort((a, b) => st.polls.shown[b.id] - st.polls.shown[a.id]);
+  const P = myP();
+  return `<div class="h3">Genel anket</div><div class="sub">Hata payı ±1,5 puan · Baraj %7 (bağımsızlara baraj yok)</div>
+  <div class="sec">${ord.map(p => partyRow(p, `<span style="color:${!p.independent && st.polls.shown[p.id] < E.THRESHOLD ? 'var(--dim)' : ''}">${pct(st.polls.shown[p.id])}</span>`)).join('')}</div>
+  <div class="sec"><h4>Haftalık seyir</h4>${spark()}</div>
+  ${P ? `<button class="btn ghost" style="width:100%;margin-top:10px" id="leaveParty">${P.independent ? 'Adaylıktan çekil' : 'Partiden ayrıl'}</button>` : ''}`;
+}
+function gundemPanel() { return `<div class="h3">Türkiye Gündemi</div><div class="sec news">${st.news.map(n => `<div class="n ${n.kind}"><em>${esc((n.label || 'Hafta ' + n.week).toLocaleUpperCase('tr-TR'))}</em><b>${esc(n.title)}</b>${n.body ? `<small>${esc(n.body)}</small>` : ''}</div>`).join('')}</div>`; }
+$('#pbody').addEventListener('click', e => {
+  if (e.target.id === 'leaveParty') { if (confirmLeave()) send({ t: 'leave' }); return; }
+  const a = e.target.closest('[data-a]'), p = e.target.closest('[data-p]');
+  if (a) {
+    const k = a.dataset.a;
+    if (k === 'miting' || k === 'saha') send({ t: 'act', a: { type: k, prov: sel } });
+    else if (k === 'reklam') send({ t: 'act', a: { type: 'reklam', region: st.provs[sel].region } });
+    else if (k === 'yerel') openLocal();
+  } else if (p) send({ t: 'act', a: { type: 'vaat', promise: p.dataset.p } });
+});
+function confirmLeave() { const b = $('#leaveParty'); if (b._w) return true; b._w = 1; b.textContent = 'Emin misin? Tekrar bas'; return false; }
+function openLocal() {
+  const q = st.provs[sel], P = myP(), u = meU();
+  const list = E.PROMISES.filter(d => d.s === 'L').sort((a, b) => q.need[b.i] - q.need[a.i]);
+  openModal(`<div class="h3">${esc(q.name)} için vaat</div><div class="sub">Yıldızlar, vaadin bu ilin önceliklerine uyumunu gösterir.</div>
+  <div class="plist sec">${list.map(d => { const has = P.promises.some(x => x.id === d.id && x.prov === sel);
+    return `<div class="prom ${has ? 'done' : ''}"><div class="t"><b>${esc(d.t)}</b><small><span class="stars">${stars(q.need[d.i] * st.salience[d.i])}</span> · ${E.ISSUE_LABEL[d.i]} · ${d.c} milyar ₺</small></div><button data-lp="${d.id}" ${has || u.ap < 2 ? 'disabled' : ''}>${has ? 'Verildi' : 'Ver'}</button></div>`; }).join('')}</div>`);
+}
+$('#modalBox').addEventListener('click', e => {
+  const b = e.target.closest('[data-lp]'); if (b) { send({ t: 'act', a: { type: 'vaat', promise: b.dataset.lp, prov: sel } }); closeModal(); }
+  const c = e.target.closest('[data-cab]'); if (c) { send({ t: 'appoint', key: c.dataset.key, idx: +c.dataset.cab }); closeModal(); }
+});
+
+// ================= SEÇİM GECESİ =================
+function startNight() {
+  const r = st.result; show('night');
+  const svg = $('#nightmap'); buildMap(svg); $('#nDone').disabled = true;
+  const order = st.provs.map((_, i) => i).sort(() => Math.random() - 0.5);
+  const run = new Array(st.parties.length).fill(0); let cast = 0, k = 0;
+  const step = () => {
+    if (screen !== 'night') return;
+    const i = order[k++]; const pv = r.provVotes[i];
+    pv.votes.forEach((v, j) => run[j] += v); cast += pv.cast;
+    const w = pv.votes.indexOf(Math.max(...pv.votes));
+    const el = svg.querySelector(`path[data-i="${i}"]`); if (el) el.style.fill = st.parties[w].color;
+    $('#nCount').textContent = pct(cast / r.totalCast, 1);
+    $('#nTick').textContent = `${st.provs[i].name}: ${st.parties[w].short} birinci (${pct(pv.votes[w] / pv.cast)})`;
+    const tot = run.reduce((a, b) => a + b, 0);
+    $('#nBars').innerHTML = '<h4 style="font-size:11px;color:var(--dim);letter-spacing:.08em;margin-bottom:9px">MİLLETVEKİLİ · GENEL</h4>' + partyBars(run.map(v => v / tot), 8);
+    if (k < order.length) setTimeout(step, 110 + Math.random() * 110);
+    else { $('#nTick').textContent = 'Bütün sandıklar açıldı.'; $('#nDone').disabled = false; $('#nCount').textContent = '%100'; }
+  };
+  setTimeout(step, 700);
+}
+$('#nDone').onclick = () => { nightShown = true; show('results'); renderResults(); };
+function hemicycle(seats) {
+  const order = st.parties.map(p => p.id).filter(j => seats[j] > 0).sort((a, b) => (st.parties[a].independent - st.parties[b].independent) || st.parties[a].econ - st.parties[b].econ);
+  const rows = 12, R0 = 0.38, pts = [];
+  const radii = Array.from({ length: rows }, (_, i) => R0 + (1 - R0) * i / (rows - 1));
+  const sumR = radii.reduce((a, b) => a + b, 0);
+  const counts = radii.map(r => Math.round(E.TOTAL_SEATS * r / sumR)); counts[rows - 1] += E.TOTAL_SEATS - counts.reduce((a, b) => a + b, 0);
+  radii.forEach((r, ri) => { const n = counts[ri]; for (let s = 0; s < n; s++) { const a = Math.PI * (1 - s / (n - 1)); pts.push({ a, x: Math.cos(a) * r, y: Math.sin(a) * r }); } });
+  pts.sort((p, q) => q.a - p.a);
+  const cols = []; order.forEach(j => { for (let s = 0; s < seats[j]; s++) cols.push(st.parties[j].color); });
+  const W = 400, H = 215, sc = 190;
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%">${pts.map((p, i) => `<circle cx="${(W / 2 + p.x * sc).toFixed(1)}" cy="${(H - 8 - p.y * sc).toFixed(1)}" r="4.1" fill="${cols[i] || '#2a2f3b'}"/>`).join('')}<text x="${W / 2}" y="${H - 22}" text-anchor="middle" fill="#eef0f5" font-family="Fraunces,Georgia,serif" font-size="30">600</text><text x="${W / 2}" y="${H - 6}" text-anchor="middle" fill="#9aa1b2" font-size="10">çoğunluk 301</text></svg>`;
+}
+function coalBox() {
+  const c = S.coal, P = st.parties;
+  if (S.phase === 'night') return `<div class="banner-wait">Koalisyon görüşmeleri birazdan başlayacak. <button class="readyb ${S.ready[myUid] ? 'on' : ''}" id="nightReady" style="margin-inline-start:8px">${readyLabel()[0]}</button></div>`;
+  if (S.phase !== 'coalition' || !c) return '';
+  const pres = P[c.president]; const me = myP();
+  const secs = Math.max(0, Math.ceil((c.deadline - now()) / 1000));
+  let inner = '';
+  if (pres.leader === myUid) {
+    if (!c.offer) inner = `<p class="sub" style="margin-bottom:9px">Hiçbir parti 301'e ulaşamadı. Ortak seç ve teklif gönder:</p>${c.options.map((o, i) => `<div class="coal"><span>${o.set.map(j => `<span class="dot" style="background:${P[j].color}"></span>${esc(P[j].short)}${P[j].human ? ' 👤' : ''}`).join(' + ')} · <b>${o.seats}</b></span><button class="btn primary" style="padding:7px 14px;font-size:12px" data-coal="${i}">Teklif et</button></div>`).join('')}<button class="btn ghost" style="width:100%;margin-top:6px" data-coal="-1">Azınlık hükümeti kur</button>`;
+    else inner = `<p>Teklifin: <b>${c.offer.map(j => esc(P[j].short)).join(' + ')}</b></p><p class="sub">${Object.entries(c.answers).map(([j, v]) => `${esc(P[j].short)}: ${v === true ? '✓ kabul' : v === false ? '✗ ret' : 'cevap bekleniyor'}`).join(' · ')}</p>`;
+  } else if (me && c.offer && c.offer.includes(me.id) && me.leader === myUid && c.answers[me.id] === null) {
+    inner = `<p style="line-height:1.6">${esc(pres.leaderName || pres.short)} (${esc(pres.short)}) sana hükümet ortaklığı teklif ediyor: <b>${c.offer.map(j => esc(P[j].short)).join(' + ')}</b>, ${c.offer.reduce((a, j) => a + st.result.seats[j], 0)} sandalye.</p><div style="display:flex;gap:8px;margin-top:12px"><button class="btn gold" style="flex:1" data-ans="1">Kabul et</button><button class="btn ghost" style="flex:1" data-ans="0">Reddet</button></div>`;
+  } else inner = `<p class="sub">${c.offer ? `Masada: ${c.offer.map(j => esc(P[j].short)).join(' + ')}. Cevaplar bekleniyor.` : `${esc(pres.short)} ortak arıyor.`}</p>`;
+  return `<div class="card glass coalbox"><div style="display:flex;justify-content:space-between;align-items:center"><div class="h3">Koalisyon görüşmeleri</div><span class="pill">⏱ ${secs} sn</span></div><div class="sec">${inner}</div></div>`;
+}
+function renderResults() {
+  const r = st.result; if (!r) return; const P = st.parties; const me = myP();
+  if (screen !== 'results') show('results');
+  const pres = P[r.president];
+  const ord = P.slice().sort((a, b) => r.natShare[b.id] - r.natShare[a.id]);
+  let verdict = '';
+  if (me) { if (r.president === me.id) verdict = `Tebrikler! ${esc(me.leaderName)} Türkiye'nin yeni cumhurbaşkanı.`; else if (r.seats[me.id] > 0) verdict = `${esc(me.short)} meclise ${r.seats[me.id]} milletvekiliyle girdi.`; else verdict = me.independent ? 'Bağımsız aday seçilemedi.' : `${esc(me.short)} %7 barajını geçemedi.`; }
+  $('#resWrap').innerHTML = `
+  <div class="banner glass" style="border-color:${pres.color}"><div class="pill" style="margin-bottom:12px">Cumhurbaşkanı</div><h2>${esc(pres.leaderName || pres.short)}</h2><p>${esc(pres.name)} · ${r.round2 ? 'ikinci turda ' + pct(r.president === r.round2.a ? r.round2.sa : r.round2.sb) : 'ilk turda ' + pct(r.round1[r.president])}</p>${verdict ? `<p style="color:var(--text);margin-top:14px;font-weight:600">${verdict}</p>` : ''}</div>
+  ${coalBox()}
+  <div class="res-grid">
+    <div class="card glass"><div class="h3">Meclis dağılımı</div>${hemicycle(r.seats)}
+      <table class="tbl"><tr><th>Parti</th><th class="r">Oy</th><th class="r">Sandalye</th></tr>${ord.filter(p => r.natShare[p.id] > 0.0005).map(p => `<tr><td><span class="dot" style="background:${p.color}"></span>${me && p.id === me.id ? '<b>' : ''}${esc(p.independent ? p.name : p.short)}${me && p.id === me.id ? '</b>' : ''}</td><td class="r">${pct(r.natShare[p.id])}</td><td class="r" style="${r.passed[p.id] ? '' : 'color:var(--dim)'}">${r.passed[p.id] ? r.seats[p.id] : 'baraj altı'}</td></tr>`).join('')}</table>
+      <p class="sub" style="margin-top:10px">${fmt(r.totalCast)} geçerli oy</p></div>
+    <div class="card glass"><div class="h3">Cumhurbaşkanlığı</div><div class="sec"><h4>1. tur</h4>${partyBars(r.round1)}</div>
+      ${r.round2 ? `<div class="sec"><h4>2. tur</h4>${partyBars(P.map(p => p.id === r.round2.a ? r.round2.sa : p.id === r.round2.b ? r.round2.sb : 0), 2)}</div>` : '<p class="sub sec">Aday ilk turda %50\'yi geçti.</p>'}</div>
+  </div>`;
+}
+$('#resWrap').addEventListener('click', e => {
+  if (e.target.id === 'nightReady') { send({ t: 'ready', v: !S.ready[myUid] }); return; }
+  const c = e.target.closest('[data-coal]'); if (c) { send({ t: 'coalPick', idx: +c.dataset.coal }); return; }
+  const a = e.target.closest('[data-ans]'); if (a) send({ t: 'coalAnswer', accept: a.dataset.ans === '1' });
+});
+setInterval(() => { if (S && S.phase === 'coalition' && screen === 'results') { const el = document.querySelector('.coalbox .pill'); if (el && S.coal) el.textContent = `⏱ ${Math.max(0, Math.ceil((S.coal.deadline - now()) / 1000))} sn`; } }, 1000);
+
+// ================= YÖNETİM =================
+function role() {
+  const g = st.gov; const p = myP(); if (!g || !p) return 'izleyici';
+  if (st.parties[g.president].leader === myUid) return 'cb';
+  if (g.ministers.hazine && g.ministers.hazine.uid === myUid) return 'hazine';
+  if (g.ministers.disisleri && g.ministers.disisleri.uid === myUid) return 'disisleri';
+  if (g.parties.includes(p.id)) return p.leader === myUid ? 'ortak' : 'iktidar';
+  if (st.result.seats[p.id] > 0) return p.leader === myUid ? 'muhalefet' : 'muhalefet-uye';
+  return 'disarida';
+}
+const ROLE_LABEL = { cb: 'Cumhurbaşkanı', hazine: 'Hazine ve Maliye Bakanı', disisleri: 'Dışişleri Bakanı', ortak: 'Koalisyon ortağı lideri', iktidar: 'İktidar partisi üyesi', muhalefet: 'Muhalefet lideri', 'muhalefet-uye': 'Muhalefet partisi üyesi', disarida: 'Meclis dışı', izleyici: 'İzleyici' };
+const canBudget = () => ['cb', 'hazine'].includes(role());
+const canDip = () => ['cb', 'disisleri'].includes(role());
+function satColor(v) { const k = Math.max(0, Math.min(1, (v - 30) / 45)); return `rgb(${Math.round(229 - 182 * k)},${Math.round(72 + 119 * k)},${Math.round(77 + 36 * k)})`; }
+function tabsFor() {
+  const r = role(); const x = [['ozet', 'Özet'], ['butce', 'Bütçe'], ['vaat', 'Vaatler'], ['meclis', 'Meclis'], ['dis', 'Dış politika']];
+  if (r === 'cb') x.push(['kabine', 'Kabine']);
+  x.push(['partiler', 'Partiler'], ['il', 'İl'], ['gundem', 'Gündem']);
+  return x;
+}
+function gSetTab(x) { gtab = x; document.querySelectorAll('#gTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === x)); gRenderPanel(); }
+$('#gTabs').onclick = e => { const b = e.target.closest('button'); if (b) gSetTab(b.dataset.t); };
+function gRender() {
+  const g = st.gov; if (!g) return;
+  $('#gQ').textContent = Gv.quarterLabel(Math.min(g.q, g.maxQ));
+  $('#gAppr').innerHTML = `Halk desteği <b style="color:${g.approval < 40 ? 'var(--bad)' : g.approval > 55 ? 'var(--ok)' : 'var(--text)'}">${pct(g.approval / 100, 0)}</b>`;
+  $('#gRole').textContent = ROLE_LABEL[role()];
+  setReadyBtn($('#gReady'));
+  const r = st.result, P = st.parties; const gs = g.parties.reduce((a, j) => a + r.seats[j], 0);
+  $('#gStrip').innerHTML = `<div class="stack">${P.filter(p => r.seats[p.id]).sort((a, b) => (g.parties.includes(b.id) - g.parties.includes(a.id)) || r.seats[b.id] - r.seats[a.id]).map(p => `<i style="width:${r.seats[p.id] / 6}%;background:${p.color};opacity:${g.parties.includes(p.id) ? 1 : .45}"></i>`).join('')}</div><div class="legend"><span>Hükümet <b>${g.parties.map(j => esc(P[j].short)).join(' + ')}</b> · ${gs}/600 ${gs < 301 ? '<span style="color:var(--bad)">(azınlık)</span>' : ''}</span><span>Harita: il memnuniyeti</span></div>`;
+  const tabs = tabsFor(); if (!tabs.some(([k]) => k === gtab)) gtab = 'ozet';
+  $('#gTabs').innerHTML = tabs.map(([k, l]) => `<button data-t="${k}" class="${k === gtab ? 'on' : ''}">${l}${k === 'meclis' && S.pending.length ? ' •' : ''}</button>`).join('');
+  document.querySelectorAll('#gmap path').forEach(el => { const i = +el.dataset.i; el.style.fill = satColor(g.provSat[i]); el.style.fillOpacity = .85; el.classList.toggle('sel', i === gsel); });
+  // kaydırıcı sürüklenirken paneli yeniden çizme
+  if (gtab === 'butce' && document.activeElement && document.activeElement.dataset && document.activeElement.dataset.bs) { $('#bsum').innerHTML = budgetSummary(); return; }
+  gRenderPanel();
+}
+function sparkline(key) { const H = st.gov.hist; if (H.length < 2) return ''; const v = H.map(h => h[key]); const mn = Math.min(...v), mx = Math.max(...v), rg = mx - mn || 1; return `<svg viewBox="0 0 100 26" preserveAspectRatio="none"><polyline fill="none" stroke="#e9c46a" stroke-width="2" vector-effect="non-scaling-stroke" points="${v.map((x, i) => (i / (v.length - 1) * 100).toFixed(1) + ',' + (24 - (x - mn) / rg * 22).toFixed(1)).join(' ')}"/></svg>`; }
+function kpi(label, key, val, goodDown) {
+  const H = st.gov.hist; const prev = H.length > 1 ? H[H.length - 2][key] : null; const cur = H[H.length - 1][key];
+  let d = ''; if (prev != null) { const dd = cur - prev; const good = goodDown ? dd < 0 : dd > 0; if (Math.abs(dd) >= 0.05) d = `<span class="d ${good ? 'up' : 'down'}">${dd > 0 ? '▲' : '▼'}${n1(Math.abs(dd))}</span>`; }
+  return `<div class="kpi"><small>${label}</small><b>${val}</b>${d}${sparkline(key)}</div>`;
+}
+function gRenderPanel() {
+  const g = st.gov; if (!g) return;
+  const fn = { ozet: gOzet, butce: gButce, vaat: gVaat, meclis: gMeclis, dis: gDis, kabine: gKabine, partiler: gPartiler, il: gIl, gundem: gundemPanel }[gtab] || gOzet;
+  $('#gBody').innerHTML = fn();
+}
+function gOzet() {
+  const g = st.gov, e = g.econ, P = st.parties; const r = role();
+  const kept = g.projects.filter(p => p.status === 'tamam').length;
+  const warn = [];
+  if (r === 'cb' && !g.budgetPassed) warn.push(`<b>${Gv.quarterLabel(g.q).slice(0, 4)} bütçesi henüz meclisten geçmedi.</b> Meclis sekmesinden ya da Bütçe sekmesinden gönder.`);
+  if (r === 'cb' && (!g.ministers.hazine || !g.ministers.disisleri)) warn.push('<b>Boş bakanlık var.</b> Kabine sekmesinden ata (yoksa çeyrek sonunda otomatik atanır).');
+  if (g.crisis === 'butce') warn.push('<b>Bütçe krizi:</b> Bütçe reddedildi, piyasalar tedirgin.');
+  return `${warn.length ? `<div style="border:1px solid rgba(229,72,77,.5);border-radius:16px;padding:12px;margin-bottom:12px;font-size:13.5px;line-height:1.5">${warn.join('<br>')}</div>` : ''}
+  <div class="h3">Ülkenin durumu</div><div class="sub">${Gv.quarterLabel(Math.min(g.q, g.maxQ))} · dönemin ${Math.min(g.q, g.maxQ)}/${g.maxQ}. çeyreği</div>
+  <div class="kpis sec">${kpi('Enflasyon (yıllık)', 'infl', '%' + n1(e.infl), true)}${kpi('İşsizlik', 'unemp', '%' + n1(e.unemp), true)}${kpi('Büyüme', 'growth', '%' + n1(e.growth), false)}${kpi('Bütçe açığı / GSYH', 'deficit', '%' + n1(e.deficit), true)}${kpi('Politika faizi', 'rate', '%' + n1(e.rate), false)}${kpi('Dolar/₺', 'fx', n1(e.fx), true)}${kpi('Kamu borcu / GSYH', 'debt', '%' + n1(e.debt), true)}${kpi('Halk desteği', 'approval', '%' + Math.round(g.approval), false)}</div>
+  <div class="sec"><h4>Hükümet</h4><div class="party-row"><div class="logo" style="background:${P[g.president].color}">${esc(P[g.president].short)}</div><div class="t"><b>${esc(P[g.president].leaderName || P[g.president].short)}</b><small>Cumhurbaşkanı${P[g.president].human ? '' : ' (yapay zeka)'}</small></div></div>
+  ${['hazine', 'disisleri'].map(k => { const m = g.ministers[k]; return `<div class="party-row"><div class="logo" style="background:#2a2f3b">${k === 'hazine' ? '₺' : '🌐'}</div><div class="t"><b>${m ? esc(m.name) + (m.uid ? ' 👤' : '') : 'Boş'}</b><small>${k === 'hazine' ? 'Hazine ve Maliye Bakanı' : 'Dışişleri Bakanı'}${m ? ' · yetkinlik ' + Math.round(m.comp * 100) : ''}</small></div></div>`; }).join('')}</div>
+  <div class="sec"><h4>Vaat karnesi</h4><div class="meter"><i style="width:${kept / Math.max(1, g.projects.length) * 100}%;background:var(--ok)"></i></div><p class="sub" style="margin-top:6px">${kept}/${g.projects.length} vaat tamamlandı · ${g.projects.filter(p => p.status === 'yapimda').length} yapımda · ${g.projects.filter(p => p.status === 'bekliyor').length} bekliyor</p></div>`;
+}
+function sliderRow(id, label, val, min, max, step, shown, dis) { return `<div class="slider"><div class="top"><span>${label}</span><b id="${id}_v">${shown}</b></div><input type="range" data-bs="${id}" min="${min}" max="${max}" step="${step}" value="${val}" ${dis ? 'disabled' : ''}></div>`; }
+function budgetSummary() { const e = st.gov.econ; return `<div class="card glass" style="padding:14px;border-radius:16px;background:#151a24"><div style="display:flex;justify-content:space-between;font-size:13px"><span>Gelir</span><b>%${n1(e.revenue)}</b></div><div style="display:flex;justify-content:space-between;font-size:13px"><span>Harcama + faiz + projeler</span><b>%${n1(e.spending + e.interest + e.projSpend)}</b></div><div style="display:flex;justify-content:space-between;font-size:15px;margin-top:6px"><span>Bütçe açığı (GSYH)</span><b style="color:${e.deficit > 5 ? 'var(--bad)' : e.deficit < 3 ? 'var(--ok)' : 'var(--gold)'}">%${n1(e.deficit)}</b></div><p class="sub" style="font-size:12px">%3'ün altı güven verir, %5'in üstü kuru ve enflasyonu zorlar.</p></div>`; }
+function gButce() {
+  const g = st.gov, e = g.econ, dis = !canBudget();
+  return `${dis ? '<p class="sub" style="margin-bottom:10px">Bütçeyi cumhurbaşkanı ve Hazine ve Maliye Bakanı yönetir. Sen sadece görüntülüyorsun.</p>' : ''}<div id="bsum">${budgetSummary()}</div>
+  <div class="sec"><h4>Para politikası</h4>${sliderRow('rate', 'Politika faizi', e.rate, 5, 80, 1, '%' + Math.round(e.rate), dis)}<p class="sub" style="margin-top:-6px">Reel faiz: ${n1(e.rate - e.infl)} puan.</p></div>
+  <div class="sec"><h4>Vergiler (puan değişimi)</h4>${Gv.TAXES.map(x => sliderRow('t_' + x.k, x.t, g.tax[x.k], -5, 5, 1, (g.tax[x.k] > 0 ? '+' : '') + g.tax[x.k], dis)).join('')}</div>
+  <div class="sec"><h4>Harcamalar</h4>${Gv.SPEND.map(s => sliderRow('s_' + s.k, s.t, g.spend[s.k], 0.6, 1.5, 0.05, '%' + Math.round(g.spend[s.k] * 100), dis)).join('')}</div>
+  ${role() === 'cb' ? `<button class="btn gold" data-prop="budget" style="width:100%" ${g.budgetPassed ? 'disabled' : ''}>${g.budgetPassed ? 'Bu yılın bütçesi kabul edildi' : 'Bütçe kanununu meclise gönder'}</button>` : ''}`;
+}
+$('#gBody').addEventListener('input', e => {
+  const k = e.target.dataset.bs; if (!k) return; const v = +e.target.value;
+  $('#' + k + '_v').textContent = k === 'rate' ? '%' + v : k.startsWith('t_') ? (v > 0 ? '+' : '') + v : '%' + Math.round(v * 100);
+});
+$('#gBody').addEventListener('change', e => {
+  const k = e.target.dataset.bs; if (!k) return; const v = +e.target.value;
+  send({ t: 'budget', patch: k === 'rate' ? { rate: v } : k.startsWith('t_') ? { tax: { [k.slice(2)]: v } } : { spend: { [k.slice(2)]: v } } });
+  setTimeout(() => e.target.blur(), 0);
+});
+const STATUS = { bekliyor: 'Bekliyor', yapimda: 'Yapımda', tamam: 'Tamamlandı', iptal: 'İptal' };
+function gVaat() {
+  const g = st.gov, can = role() === 'cb'; const lawLeft = 2 - g.lawsThisQ - S.pending.filter(p => p.kind === 'promise' || p.kind === 'reform').length;
+  const rank = s => ['bekliyor', 'yapimda', 'tamam', 'iptal'].indexOf(s);
+  const rows = g.projects.map((p, i) => [p, i]).sort((a, b) => rank(a[0].status) - rank(b[0].status));
+  return `<div class="h3">Hükümetin vaatleri</div><div class="sub">Ulusal vaatler önce meclisten kanun olarak geçmeli. Yerel projeler doğrudan bütçeyle başlar.${can ? ` Bu çeyrek ${Math.max(0, lawLeft)} kanun teklifi hakkın var.` : ''}</div>
+  <div class="plist sec">${rows.map(([p, i]) => { const d = E.PROMISE_BY_ID[p.id]; const pend = S.pending.some(v => v.kind === 'promise' && v.arg === i);
+    let btn = '';
+    if (can && p.status === 'bekliyor') btn = pend ? '<button disabled>Oylamada</button>' : p.needsLaw ? `<button class="main" data-law="${i}" ${lawLeft <= 0 ? 'disabled' : ''}>Kanun teklifi</button>` : `<button class="main" data-start="${i}">Başlat</button>`;
+    if (can && (p.status === 'bekliyor' || p.status === 'yapimda') && !pend) btn += `<button data-cancel="${i}">İptal</button>`;
+    return `<div class="prom ${p.status === 'tamam' ? 'done' : ''}"><div class="t"><b>${p.prov != null ? esc(st.provs[p.prov].name) + ': ' : ''}${esc(d.t)}</b><small><span class="st ${p.status}">${STATUS[p.status]}</span> · ${d.c} milyar ₺ · ${p.dur} çeyrek${g.parties.length > 1 ? ' · ' + esc(st.parties[p.party].short) : ''}${p.failed ? ' · ' + p.failed + ' kez reddedildi' : ''}</small>${p.status === 'yapimda' ? `<div class="prog"><i style="width:${p.progress / p.dur * 100}%"></i></div>` : ''}</div><div class="minbtns">${btn}</div></div>`; }).join('') || '<p class="empty">Hükümetin hiç vaadi yok.</p>'}</div>`;
+}
+function pendingList() {
+  if (!S.pending.length) return '';
+  const P = st.parties;
+  return `<div class="sec"><h4>Meclis gündemi · oylamalar</h4>${S.pending.map(v => `<div class="prom"><div class="t"><b>${esc(v.title)}</b><small>Teklif: ${esc(P[v.proposer].short)} · ${Math.max(0, Math.ceil((v.deadline - now()) / 1000))} sn · ${Object.entries(v.choices).map(([j, c]) => `${esc(P[j].short)}: ${c === 'evet' ? 'Evet' : c === 'hayir' ? 'Hayır' : 'Çekimser'}`).join(', ')}</small></div></div>`).join('')}</div>`;
+}
+function gMeclis() {
+  const g = st.gov, r = role(), P = st.parties; const me = myP();
+  const govSeats = g.parties.reduce((a, j) => a + st.result.seats[j], 0); const oppSeats = 600 - govSeats;
+  const lawLeft = 2 - g.lawsThisQ - S.pending.filter(p => p.kind === 'promise' || p.kind === 'reform').length;
+  let acts = '';
+  if (r === 'cb') acts = `<div class="sec"><h4>Reform kanunları · bu çeyrek ${Math.max(0, lawLeft)} hak</h4><div class="plist">${Gv.REFORMS.map(rf => { const done = g.reformsDone.includes(rf.id); const pend = S.pending.some(v => v.kind === 'reform' && v.arg === rf.id); return `<div class="prom ${done ? 'done' : ''}"><div class="t"><b>${esc(rf.t)}</b><small>${esc(rf.d)}</small></div><div class="minbtns"><button class="main" data-reform="${rf.id}" ${done || pend || lawLeft <= 0 ? 'disabled' : ''}>${done ? 'Yasalaştı' : pend ? 'Oylamada' : 'Teklif et'}</button></div></div>`; }).join('')}</div>
+    ${!g.budgetPassed ? '<button class="btn gold" data-prop="budget" style="width:100%;margin-top:12px">Bütçe kanununu meclise gönder</button>' : ''}
+    <button class="btn ghost" style="width:100%;margin-top:10px" id="earlyCB">Seçimleri yenile (erken seçim)</button></div>`;
+  else if (r === 'muhalefet') acts = `<div class="sec"><h4>Muhalefet lideri olarak · ${st.result.seats[me.id]} vekil</h4><div class="acts"><button class="act" data-opp="elestiri" ${me.lastCrit === g.q ? 'disabled' : ''}><b>Eleştiri kampanyası</b><small>Çeyrekte 1 kez</small></button><button class="act" data-prop="gensoru" ${g.ministers.hazine ? '' : 'disabled'}><b>Gensoru ver</b><small>Hazine bakanını düşür · 301</small></button><button class="act" data-prop="erken"><b>Erken seçim önergesi</b><small>Muhalefet ${oppSeats} · gereken 360</small></button></div></div>`;
+  else if (r === 'ortak') acts = `<div class="sec"><h4>Koalisyon ortağı lideri</h4><button class="act" style="width:100%" data-opp="koalisyon-cik"><b>Koalisyondan çekil</b><small>Hükümet çoğunluğu kaybedebilir</small></button></div>`;
+  else if (r !== 'cb') acts = `<p class="sub sec">Meclisteki oylarda partin adına genel başkan oy kullanır.</p>`;
+  return `<div class="h3">Türkiye Büyük Millet Meclisi</div><div class="sub">Hükümet ${govSeats} · Muhalefet ${oppSeats}</div>${hemicycle(st.result.seats)}
+  ${pendingList()}${acts}
+  <div class="sec"><h4>Son oylamalar</h4>${g.votes.length ? g.votes.slice(0, 10).map(v => `<div class="prom"><div class="t"><b>${esc(v.title)}</b><small>${v.yes} evet · ${v.no} hayır · ${v.abst} çekimser</small></div><span class="st ${v.passed ? 'tamam' : 'iptal'}">${v.passed ? 'Kabul' : 'Ret'}</span></div>`).join('') : '<p class="empty">Henüz oylama yapılmadı.</p>'}</div>`;
+}
+function gDis() {
+  const g = st.gov, can = canDip();
+  return `<div class="h3">Dış politika</div><div class="sub">${can ? `Bu çeyrek <b style="color:var(--text)">${g.dp} diplomasi puanın</b> var. Anlaşmalar karşı tarafın kabulü ve meclis onayı gerektirir.` : 'Dış politikayı cumhurbaşkanı ve Dışişleri Bakanı yürütür.'}</div>
+  <div class="sec">${Gv.COUNTRIES.map(c => { const rel = g.relations[c.id]; const col = rel < 35 ? 'var(--bad)' : rel < 60 ? 'var(--gold)' : 'var(--ok)';
+    return `<div class="ctry"><div class="h"><b>${esc(c.n)}</b><span style="color:${col};font-weight:700">${Math.round(rel)}/100</span></div><div class="relbar"><i style="width:${rel}%;background:${col}"></i></div>
+    ${can ? `<div class="bt"><button data-dip="${c.id}:ziyaret" ${g.dp < 1 ? 'disabled' : ''}>Resmi ziyaret · 1</button>${c.deals.map(k => { const has = g.deals.some(x => x.c === c.id && x.k === k); const D = Gv.DEALS[k]; return `<button class="${has ? 'ok' : ''}" data-dip="${c.id}:${k}" ${has || g.dp < D.dp ? 'disabled' : ''}>${has ? '✓ ' : ''}${D.t} · ${D.dp}</button>`; }).join('')}<button data-dip="${c.id}:sert" ${g.dp < 1 ? 'disabled' : ''}>Sert açıklama · 1</button></div>` : (g.deals.filter(x => x.c === c.id).length ? `<p class="sub">${g.deals.filter(x => x.c === c.id).map(x => Gv.DEALS[x.k].t).join(', ')}</p>` : '')}</div>`; }).join('')}</div>`;
+}
+function gKabine() {
+  const g = st.gov; const P = st.parties[g.president];
+  const players = P.members.filter(u => st.users[u]).map(u => ({ name: st.users[u].name, uid: u }));
+  return `<div class="h3">Kabine</div><div class="sub">Partindeki oyuncuları bakan yapabilirsin (👤). Görevdeki bakanı değiştirmek için parti delegeleri oylama yapar.</div>
+  ${['hazine', 'disisleri'].map(k => { const m = g.ministers[k]; const cands = g.cands[k].slice(); for (const p of players) if (!cands.some(c => c.uid === p.uid) && !(m && m.uid === p.uid)) cands.push({ ...p, comp: 0.62 });
+    return `<div class="sec"><h4>${k === 'hazine' ? 'Hazine ve Maliye Bakanı' : 'Dışişleri Bakanı'}</h4><div class="prom done"><div class="t"><b>${m ? esc(m.name) + (m.uid ? ' 👤' : '') : 'Boş'}</b><small>${m ? 'Yetkinlik ' + Math.round(m.comp * 100) : 'Atama bekleniyor'}</small></div></div>
+    <div class="plist" style="margin-top:8px">${cands.map((c, i) => `<div class="prom"><div class="t"><b>${esc(c.name)}${c.uid ? ' 👤' : ''}</b><small>${c.uid ? 'Oyuncu · partinin üyesi' : 'Aday · yetkinlik ' + Math.round(c.comp * 100)}</small></div><div class="minbtns"><button class="main" data-min="${k}:${i}">${m ? 'Oylamaya sun' : 'Ata'}</button></div></div>`).join('')}</div></div>`; }).join('')}`;
+}
+function gPartiler() {
+  const r = st.result; const g = st.gov;
+  return `<div class="h3">Partiler ve oyuncular</div><div class="sec">${st.parties.slice().sort((a, b) => (r.seats[b.id] || 0) - (r.seats[a.id] || 0)).map(p => partyRow(p, `${r.seats[p.id] || 0}<small class="sub" style="font-size:11px;display:block;text-align:end">${g.parties.includes(p.id) ? 'iktidar' : r.seats[p.id] ? 'muhalefet' : 'meclis dışı'}</small>`)).join('')}</div>${myP() ? `<button class="btn ghost" style="width:100%;margin-top:10px" id="leaveParty">Partiden ayrıl</button>` : ''}`;
+}
+function gIl() {
+  const g = st.gov; if (gsel == null) return '<p class="empty">Haritadan bir il seç.</p>';
+  const q = st.provs[gsel]; const pr = g.projects.filter(p => p.prov === gsel);
+  return `<div class="h3">${esc(q.name)}</div><div class="sub">${E.REGION_LABEL[q.region]} · ${q.seats} milletvekili</div>
+  <div class="sec"><h4>Hükümetten memnuniyet</h4><div class="meter"><i style="width:${g.provSat[gsel]}%;background:${satColor(g.provSat[gsel])}"></i></div><p class="sub" style="margin-top:6px">${pct(g.provSat[gsel] / 100, 0)} · Türkiye ortalaması ${pct(g.approval / 100, 0)}</p></div>
+  <div class="sec"><h4>Bu ildeki vaatler</h4>${pr.length ? '<div class="plist">' + pr.map(p => `<div class="prom"><div class="t"><b>${esc(E.PROMISE_BY_ID[p.id].t)}</b><small><span class="st ${p.status}">${STATUS[p.status]}</span></small></div></div>`).join('') + '</div>' : '<p class="empty">Hükümetin bu ile özel vaadi yok.</p>'}</div>`;
+}
+$('#gBody').addEventListener('click', e => {
+  if (e.target.id === 'leaveParty') { if (confirmLeave()) send({ t: 'leave' }); return; }
+  if (e.target.id === 'earlyCB') { openModal(`<div class="h3">Erken seçim?</div><p class="sub" style="margin-top:8px;line-height:1.6">Seçimleri yenilersen meclis ve cumhurbaşkanlığı seçimi birlikte yapılır. Halk desteğin şu an ${pct(st.gov.approval / 100, 0)}.</p><div style="display:flex;gap:8px;margin-top:16px"><button class="btn gold" style="flex:1" id="yesEarly">Seçime git</button><button class="btn ghost" style="flex:1" data-close>Vazgeç</button></div>`); $('#yesEarly').onclick = () => { closeModal(); send({ t: 'earlyCB' }); }; return; }
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.law != null) send({ t: 'propose', kind: 'promise', arg: +d.law });
+  else if (d.start != null) send({ t: 'start', idx: +d.start });
+  else if (d.cancel != null) send({ t: 'cancel', idx: +d.cancel });
+  else if (d.reform) send({ t: 'propose', kind: 'reform', arg: d.reform });
+  else if (d.prop) send({ t: 'propose', kind: d.prop });
+  else if (d.dip) { const [c, a] = d.dip.split(':'); send({ t: 'dip', c, a }); }
+  else if (d.min) { const [k, i] = d.min.split(':'); const g = st.gov; const P = st.parties[g.president]; const players = P.members.filter(u => st.users[u]); const cands = g.cands[k].slice(); for (const u of players) if (!cands.some(c => c.uid === u) && !(g.ministers[k] && g.ministers[k].uid === u)) cands.push({ uid: u }); const c = cands[+i];
+    // sunucu da oyuncu adaylarını aynı sırayla listeye ekler
+    send({ t: g.ministers[k] ? 'replace' : 'appoint', key: k, idx: +i }); if (c && c.uid) toast('Bakanlık teklifi gönderildi.'); }
+  else if (d.opp) send({ t: 'opp', kind: d.opp });
+});
+
+// ================= OYLAMA ÇUBUĞU =================
+function myPendingVote() {
+  const P = myP(); if (!S || !P || P.leader !== myUid || !st.result || !st.result.seats[P.id]) return null;
+  return S.pending.find(v => !v.choices[P.id]) || null;
+}
+function renderVoteBar() {
+  const v = myPendingVote(); const bar = $('#voteBar');
+  if (!v || S.phase !== 'govern') { bar.classList.remove('on'); return; }
+  bar.classList.add('on');
+  bar.innerHTML = `<div class="sub" style="font-size:11px;letter-spacing:.08em">MECLİS OYLAMASI · GRUBUN ADINA OY VER · <span id="vbT"></span></div><b style="display:block;margin-top:4px">${esc(v.title)}</b><div class="row"><button class="y" data-vote="evet">Evet</button><button class="n" data-vote="hayir">Hayır</button><button data-vote="cekimser">Çekimser</button></div>`;
+  bar.dataset.id = v.id; renderVoteBarTimer();
+}
+function renderVoteBarTimer() { const v = myPendingVote(); const el = $('#vbT'); if (v && el) el.textContent = Math.max(0, Math.ceil((v.deadline - now()) / 1000)) + ' sn'; }
+$('#voteBar').onclick = e => { const b = e.target.closest('[data-vote]'); if (b) send({ t: 'vote', id: +$('#voteBar').dataset.id, choice: b.dataset.vote }); };
+
+function showVote(v) {
+  const P = st.parties;
+  openModal(`<div class="sub">MECLİS OYLAMASI</div><div class="h3" style="margin-top:4px">${esc(v.title)}</div>
+    <div class="vt"><div><b id="vy">0</b><small>Evet</small></div><div><b id="vn">0</b><small>Hayır</small></div><div><b id="va">0</b><small>Çekimser</small></div></div>
+    <div>${v.rows.map(r => `<div class="bar" style="grid-template-columns:70px 1fr 80px"><span><span class="dot" style="background:${P[r.party].color}"></span>${esc(P[r.party].short)}</span><span class="sub" style="margin:0">${r.seats} vekil${r.rebels ? ' · ' + r.rebels + ' fire' : ''}</span><span style="color:${r.choice === 'evet' ? 'var(--ok)' : r.choice === 'hayir' ? 'var(--bad)' : 'var(--mute)'};font-weight:700">${r.choice === 'evet' ? 'Evet' : r.choice === 'hayir' ? 'Hayır' : 'Çekimser'}</span></div>`).join('')}</div>
+    <div class="verdict" id="vv" style="opacity:0">${v.passed ? 'Kabul edildi' : 'Reddedildi'}</div>${v.need ? `<p class="sub" style="text-align:center">Gereken: ${v.need} evet</p>` : ''}
+    <button class="btn primary" style="width:100%;margin-top:14px" data-close>Tamam</button>`);
+  const t0 = performance.now();
+  const tick = tt => { const k = Math.min(1, (tt - t0) / 1100); const ez = 1 - Math.pow(1 - k, 3); if (!$('#vy')) return;
+    $('#vy').textContent = Math.round(v.yes * ez); $('#vn').textContent = Math.round(v.no * ez); $('#va').textContent = Math.round(v.abst * ez);
+    if (k < 1) requestAnimationFrame(tick); else { const el = $('#vv'); el.style.opacity = 1; el.style.color = v.passed ? 'var(--ok)' : 'var(--bad)'; } };
+  requestAnimationFrame(tick);
+}
+function yearReport(rp) {
+  const a = rp.from, b = rp.to;
+  const row = (l, x, y, goodDown, unit) => { const better = goodDown ? y < x : y > x; const f = v => unit ? n1(v) + ' ' + unit : '%' + n1(v); return `<tr><td>${l}</td><td class="r">${f(x)}</td><td class="r" style="color:${better ? 'var(--ok)' : 'var(--bad)'}">${f(y)}</td></tr>`; };
+  openModal(`<div class="sub">TÜRKİYE GÜNDEMİ · YIL SONU RAPORU</div><div class="h3" style="margin-top:4px">${rp.year} yılı karnesi</div>
+  <table class="tbl sec"><tr><th></th><th class="r">Yıl başı</th><th class="r">Yıl sonu</th></tr>${row('Enflasyon', a.infl, b.infl, true)}${row('İşsizlik', a.unemp, b.unemp, true)}${row('Büyüme', a.growth, b.growth, false)}${row('Bütçe açığı', a.deficit, b.deficit, true)}${row('Kamu borcu', a.debt, b.debt, true)}${row('Dolar/₺', a.fx, b.fx, true, '₺')}${row('Halk desteği', a.approval, b.approval, false)}</table>
+  <p class="sub" style="margin-top:10px">${rp.kept}/${rp.total} vaat tamamlandı.</p><button class="btn primary" style="width:100%;margin-top:14px" data-close>Devam</button>`);
+}
+function termEndModal() {
+  const s = S.termSummary; if (!s) return;
+  openModal(`<div class="sub">${s.early ? 'ERKEN SEÇİM' : 'DÖNEM SONU'}</div><div class="h3" style="margin-top:4px">${s.early ? 'Türkiye erken seçime gidiyor' : 'Dönem tamamlandı'}</div>
+  <p class="sub" style="margin-top:8px;line-height:1.6">${esc(s.leader)} hükümeti halk desteği ${pct(s.approval / 100, 0)} ile sandığa gidiyor. Enflasyon %${n1(s.infl)}, işsizlik %${n1(s.unemp)}. ${s.kept}/${s.total} vaat tutuldu.</p>
+  <p class="sub" style="margin-top:8px">Seçmen bu kez hükümetin karnesine bakacak. Yeni kampanya birazdan başlıyor.</p>
+  <button class="btn gold" style="width:100%;margin-top:14px" data-close id="termReady">Hazırım</button>`, { after: () => send({ t: 'ready', v: true }) });
+}
+
+// ================= SOHBET =================
+function renderChat() {
+  const P = myP(); const ch = chatCh === 'party' && P ? 'p' + P.id : 'all';
+  $('#chatMsgs').innerHTML = chatMsgs.filter(m => m.ch === ch).slice(-100).map(m => { const p = m.party != null && st ? st.parties[m.party] : null; return `<div class="m"><b style="color:${p ? p.color : 'var(--text)'}">${esc(m.name)}${p ? ' · ' + esc(p.short) : ''}</b>${esc(m.text)} <small>${new Date(m.at - clockOff).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}</small></div>`; }).join('') || '<p class="empty">Henüz mesaj yok. İttifak kurmak için yaz!</p>';
+  const box = $('#chatMsgs'); box.scrollTop = box.scrollHeight;
+  $('#chatBadge').hidden = !chatUnread; $('#chatBadge').textContent = chatUnread > 9 ? '9+' : chatUnread;
+}
+$('#chatFab').onclick = () => { chatOpen = !chatOpen; $('#chat').classList.toggle('on', chatOpen); chatUnread = 0; renderChat(); if (chatOpen) setTimeout(() => $('#chatIn').focus(), 50); };
+$('#chatClose').onclick = () => { chatOpen = false; $('#chat').classList.remove('on'); };
+$('#chatSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; chatCh = b.dataset.c; document.querySelectorAll('#chatSeg button').forEach(x => x.classList.toggle('on', x === b)); renderChat(); };
+$('#chatForm').onsubmit = e => { e.preventDefault(); const v = $('#chatIn').value.trim(); if (!v) return; send({ t: 'chat', text: v, ch: chatCh }); $('#chatIn').value = ''; };
+
+window.__kursu = { get S() { return S; }, get st() { return st; }, send };
+boot();
+}
