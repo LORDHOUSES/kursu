@@ -1,10 +1,13 @@
 /* KÜRSÜ — Cloudflare Worker: lobi, giriş, oda yönlendirme ve oda sunucusu (Durable Objects). */
 import { DurableObject } from 'cloudflare:workers';
 import RoomLib from './room.js';
+import GovLib from './gov.js';
+import Mod from './mod.js';
 import MAP from './map.json';
 
 const { Room } = RoomLib;
 const ID_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const AI_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 const NAME_RE = /^[A-Za-z0-9_çğıöşüÇĞİÖŞÜ.\-]{3,20}$/;
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
@@ -45,6 +48,7 @@ export class LobbyDO extends DurableObject {
       if (b.token) { const u = await s.get('t:' + await sha256(String(b.token))); if (u) return json({ uid: u.uid, name: u.name, token: b.token }); }
       const name = String(b.name || '').trim();
       if (!NAME_RE.test(name)) return json({ error: 'Kullanıcı adı 3-20 karakter olmalı (harf, rakam, _ . -).' }, 400);
+      if (Mod.hasBad(name)) return json({ error: 'Bu kullanıcı adı uygun değil.' }, 400);
       const key = 'n:' + name.toLocaleLowerCase('tr-TR');
       if (await s.get(key)) return json({ error: 'Bu kullanıcı adı alınmış.' }, 409);
       const uid = crypto.randomUUID(), token = randHex(24), hash = await sha256(token);
@@ -85,7 +89,7 @@ export class LobbyDO extends DurableObject {
 export class RoomDO extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
-    this.room = null; this.lastReport = '';
+    this.room = null; this.lastReport = ''; this.aiBusy = false;
     ctx.blockConcurrencyWhile(async () => { const d = await ctx.storage.get('room'); if (d) this.room = Room.load(d); });
   }
   async fetch(req) {
@@ -118,6 +122,25 @@ export class RoomDO extends DurableObject {
     if (msg.t === 'ping') { ws.send(JSON.stringify({ t: 'pong', now: Date.now() })); return; }
     this.deliver(this.room.handle(uid, msg, Date.now()));
     await this.save();
+    if (this.room.aiQueue.length) this.ctx.waitUntil(this.processAI());
+  }
+  // Workers AI ile ülke müzakeresi; erişilemezse kural tabanlı yedek devreye girer
+  async processAI() {
+    if (this.aiBusy) return; this.aiBusy = true;
+    try {
+      for (const it of this.room.takeAI()) {
+        let raw = null;
+        if (this.env.AI && it.prompt) {
+          try {
+            const r = await this.env.AI.run(AI_MODEL, { messages: it.prompt.messages, max_tokens: 320, temperature: 0.6 });
+            raw = r && (r.response !== undefined ? r.response : r);
+          } catch (e) { raw = null; }
+        }
+        if (!raw || !GovLib.parseNegotiation(raw)) raw = this.room.g ? GovLib.fallbackNegotiation(this.room.st, it.cid, it.text) : null;
+        this.deliver(this.room.applyAI(it, raw, Date.now()));
+        await this.save();
+      }
+    } finally { this.aiBusy = false; }
   }
   async webSocketClose(ws) { await this.dropSocket(ws); }
   async webSocketError(ws) { await this.dropSocket(ws); }
@@ -131,13 +154,14 @@ export class RoomDO extends DurableObject {
     if (!this.room) return;
     this.deliver(this.room.tick(Date.now()));
     await this.save();
+    if (this.room.aiQueue.length) await this.processAI();
   }
   deliver(out) {
     const cache = new Map();
     const enc = m => { if (!cache.has(m)) cache.set(m, JSON.stringify(m)); return cache.get(m); };
     for (const o of out) {
       const socks = o.to === '*' ? this.ctx.getWebSockets() : this.ctx.getWebSockets(o.to);
-      for (const s of socks) { try { s.send(enc(o.msg)); } catch {} }
+      for (const s of socks) { try { s.send(enc(o.msg)); if (o.msg.t === 'kicked') s.close(4003, 'kicked'); } catch {} }
     }
   }
   async save() {

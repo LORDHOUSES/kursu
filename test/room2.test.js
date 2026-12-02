@@ -4,7 +4,7 @@ const persist=()=>{room=Room.load(JSON.parse(JSON.stringify(room)));};
 const h=(u,m)=>{const out=room.handle(u,m,now);persist();for(const o of out){if(o.msg.t==='err'||o.msg.t==='toast')console.log(u,o.msg.t,o.msg.msg);if(o.msg.t==='vote')console.log('VOTE',o.msg.v.title,o.msg.v.passed,o.msg.v.yes+'/'+o.msg.v.no);if(o.msg.t==='report')console.log('REPORT',o.msg.r.year);}};
 for(const u of ['a','b','d']) room.connect(u,'O'+u,now);
 h('a',{t:'join',mode:'party',pid:0}); h('b',{t:'join',mode:'party',pid:1}); h('d',{t:'join',mode:'party',pid:0});
-while(room.phase==='campaign'){ for(const u of ['a','b','d'])h(u,{t:'ready',v:true}); }
+for(let k=0;k<30&&(room.phase==='campaign'||room.phase==='debate');k++){ if(room.phase==='debate'){now+=50000;room.tick(now);persist();} for(const u of ['a','b','d'])h(u,{t:'ready',v:true}); }
 // hack: a's party president, seats 250 so coalition needed with b
 const r=room.st.result; r.president=0; r.seats=[250,200,80,40,30]; 
 for(const u of ['a','b','d'])h(u,{t:'ready',v:true});

@@ -41,6 +41,21 @@ npx wrangler dev            # http://127.0.0.1:8787
 
 Motor ve oda dosyaları DOM kullanmaz; aynı kod sunucuda ve tarayıcıdaki antrenman modunda çalışır.
 
+## v1.1 ile gelenler
+
+- **Moderasyon:** Sohbet, akış, parti adı ve kullanıcı adlarında küfür filtresi. Mesajlarda ⚑ ile şikâyet (yeterli şikâyet gelirse mesaj kalkar, yazan 10 dk susturulur). Oda sahibi ⚙ menüsünden susturur ya da atar. Oda sahibi 15 dk yoksa yönetim devredilir.
+- **Liderlik devri:** 5 dakikadan uzun süredir bağlı olmayan parti liderinin yerine çevrimiçi bir üye geçer (cumhurbaşkanıysa vekâlet eder).
+- **Kurultay:** Üyeler genel başkana karşı aday olur. Oyuncu oyları + parti delegeleri.
+- **Canlı münazara:** Seçimden bir hafta önce anketin ilk iki partisinin liderleri 3 tur karşı karşıya gelir, seyirciler oy verir.
+- **Kürsü akışı:** Kısa açıklamalar ve beğeniler (anket ve halk desteğine küçük etki).
+- **Yerel seçimler:** Dönem ortasında belediye seçimleri. Kazanan parti o ilde sonraki seçimde avantajlı.
+- **Anayasa ve referandum:** 400+ oy doğrudan, 360-399 halk oylaması. Örneğin seçim barajını %3'e indirmek.
+- **Yapay zeka diplomasisi:** Cumhurbaşkanı ya da Dışişleri bakanı ülke heyetleriyle yazışarak pazarlık eder. Cloudflare Workers AI (`@cf/meta/llama-3.3-70b-instruct-fp8-fast`). Ücretsiz günlük kota biterse ya da yapay zeka cevap vermezse kural tabanlı yedek devreye girer.
+- **3D:** Sinematik seçim gecesi ve dönen 3D meclis (Three.js). WebGL yoksa 2D'ye döner.
+- **Ses:** Sayım, tokmak, bildirim ve zafer sesleri (dosyasız, WebAudio). 🔊 ile kapatılabilir.
+
+Yerelde yapay zekasız test için: `npx wrangler dev -c wrangler.dev.toml`
+
 ## Oyun akışı
 
 1. Kullanıcı adıyla giriş → lobi → oda kur ya da kodla katıl (link: `site/#ODAKODU`)

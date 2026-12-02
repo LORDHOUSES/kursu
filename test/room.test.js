@@ -11,6 +11,7 @@ h('a',{t:'act',a:{type:'vaat',promise:'n4'}});
 h('c',{t:'chat',text:'selam',ch:'party'});
 let guard=0;
 while(room.phase==='campaign'&&guard++<20){ for(const u of ['a','b','c']){h(u,{t:'act',a:{type:'miting',prov:39}});h(u,{t:'ready',v:true});} }
+while(room.phase==='debate'){now+=50000;room.tick(now);persist(); let g2=0; while(room.phase==='campaign'&&g2++<10){ for(const u of ['a','b','c']){h(u,{t:'ready',v:true});} } }
 console.log('phase after campaign',room.phase,'week',room.st.week);
 now+=30000; room.tick(now); persist(); console.log('after night',room.phase, room.coal&&{offer:room.coal.offer,answers:room.coal.answers,opts:room.coal.options.map(o=>o.set)});
 if(room.phase==='coalition'){ // answer for human partners / pick if pres human

@@ -1,6 +1,7 @@
 /* KÜRSÜ — seçim motoru (saf JS, DOM yok). Sunucuda (Durable Object) ve tarayıcıda (antrenman modu) aynı kod çalışır. */
 (function (root) {
 'use strict';
+const Mod = (typeof module !== 'undefined' && module.exports) ? require('./mod.js') : root.Mod;
 
 const ISSUES = ['ekonomi','istihdam','konut','ulasim','saglik','egitim','tarim','guvenlik','cevre','deprem','turizm'];
 const ISSUE_LABEL = { ekonomi:'Ekonomi', istihdam:'İstihdam', konut:'Konut', ulasim:'Ulaşım', saglik:'Sağlık', egitim:'Eğitim', tarim:'Tarım', guvenlik:'Güvenlik', cevre:'Çevre', deprem:'Deprem', turizm:'Turizm' };
@@ -165,6 +166,7 @@ function foundParty(st, uid, def) {
   if (st.parties.length >= MAX_PARTIES) return { ok: false, msg: 'Bu odada parti sınırına ulaşıldı.' };
   const name = cleanText(def.name, 40), short = cleanText(def.short, 4).toLocaleUpperCase('tr-TR');
   if (name.length < 3 || short.length < 2) return { ok: false, msg: 'Parti adı ve kısaltması gerekli.' };
+  if (Mod.hasBad(name) || Mod.hasBad(short)) return { ok: false, msg: 'Parti adında uygunsuz ifade var.' };
   if (st.parties.some(p => p.short === short || p.name.toLocaleLowerCase('tr-TR') === name.toLocaleLowerCase('tr-TR'))) return { ok: false, msg: 'Bu isim ya da kısaltma alınmış.' };
   const color = def.color && !usedColors(st).has(def.color) && /^#[0-9a-f]{6}$/i.test(def.color) ? def.color : freeColor(st);
   const late = st.phase === 'campaign' ? Math.max(0, st.week - 1) * 0.02 : 0;
@@ -400,7 +402,8 @@ function runElection(st) {
   const natVotes = st.parties.map((_, j) => provVotes.reduce((a, v) => a + v.votes[j], 0));
   const totalCast = natVotes.reduce((a, b) => a + b, 0);
   const natShare = natVotes.map(v => v / totalCast);
-  const passed = natShare.map((s, j) => st.parties[j].independent || s >= THRESHOLD);
+  const TH = st.threshold ?? THRESHOLD;
+  const passed = natShare.map((s, j) => st.parties[j].independent || s >= TH);
   const seats = new Array(st.parties.length).fill(0);
   const provSeats = provVotes.map((pv, i) => {
     const r = dhondt(pv.votes.map((v, j) => passed[j] ? v : 0), st.provs[i].seats);
@@ -465,7 +468,7 @@ const API = {
   FISCAL_SPACE, TOTAL_SEATS, THRESHOLD, AP_PER_TURN, CAMPAIGN_WEEKS, MAX_PARTIES,
   buildProvinces, createGame, addUser, foundParty, foundIndependent, joinParty, leaveParty, partyOf, userRole,
   act, endTurn, runElection, newCampaign, updatePolls, addNews, rand, gauss, dhondt, credibility, promiseCost, coalitionOptions,
-  ideologyLabel: E_ideologyLabel, freeColor,
+  ideologyLabel: E_ideologyLabel, freeColor, sharesFor,
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.Engine = API;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

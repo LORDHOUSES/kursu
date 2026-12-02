@@ -19,3 +19,6 @@ class_name = "LobbyDO"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["RoomDO", "LobbyDO"]
+
+[ai]
+binding = "AI"

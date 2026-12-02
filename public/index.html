@@ -271,6 +271,42 @@ select{width:100%;padding:12px 14px;border-radius:14px;background:rgba(0,0,0,.25
 .off-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#444a58;margin-inline-end:4px}
 .banner-wait{padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.05);font-size:13.5px;color:var(--mute)}
 .coalbox{margin-top:16px}
+
+/* münazara */
+#debate{overflow:auto;background:radial-gradient(ellipse at top,#1a1f2c,var(--bg) 70%)}
+.deb-wrap{max-width:980px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16px 40px}
+.deb-top{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin-top:12px}
+.deb-side{border-radius:20px;padding:14px;text-align:center}
+.deb-side .logo{margin:0 auto 8px;width:54px;height:54px}
+.deb-side b{display:block;font-family:var(--serif);font-size:18px}
+.deb-vs{font-family:var(--serif);font-size:28px;color:var(--gold)}
+.deb-q{font-family:var(--serif);font-size:clamp(22px,4vw,32px);line-height:1.15;margin:18px 0 10px;text-align:center}
+.stance{display:block;width:100%;text-align:start;padding:13px 14px;border-radius:16px;background:var(--glass2);margin-bottom:8px;font-size:14px;border:1px solid transparent}
+.stance.sel{border-color:var(--gold);background:rgba(233,196,106,.12)}
+.deb-ans{padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.05);font-size:14px;line-height:1.5}
+.deb-ans small{display:block;color:var(--mute);margin-top:4px;font-style:italic}
+.audience{height:12px;border-radius:999px;overflow:hidden;display:flex;margin-top:6px}
+textarea{width:100%;min-height:70px;padding:12px 14px;border-radius:14px;background:rgba(0,0,0,.25);border:1px solid var(--line);color:var(--text);font:inherit;font-size:16px;resize:vertical;outline:none}
+/* akış */
+.post{padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid var(--line);margin-bottom:8px}
+.post .hd{display:flex;align-items:center;gap:8px;font-size:13px}
+.post .hd b{font-weight:700}.post .hd small{color:var(--dim);margin-inline-start:auto;font-size:11px}
+.post p{margin-top:6px;font-size:14.5px;line-height:1.45;word-wrap:break-word}
+.post .ft{display:flex;gap:8px;margin-top:8px}
+.post .ft button{padding:6px 11px;border-radius:999px;background:var(--glass2);font-size:12px;font-weight:600;color:var(--mute)}
+.post .ft button.on{color:#ff8fa0;background:rgba(255,95,130,.15)}
+.chat .m .rp{opacity:.35;font-size:11px;margin-inline-start:6px;padding:0 4px}
+.chat .m .nm{cursor:pointer}
+.sndb{padding:7px 10px;border-radius:999px;background:var(--glass2);font-size:14px;flex:none}
+.stage3d{position:relative;width:100%;aspect-ratio:1000/470;border-radius:18px;overflow:hidden}
+.stage3d canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
+.hemi3d{position:relative;width:100%;aspect-ratio:2/1.05;margin-top:6px}
+.hemi3d canvas{position:absolute;inset:0;width:100%!important;height:100%!important}
+.talk{display:flex;flex-direction:column;gap:8px;max-height:46vh;overflow:auto;padding:4px 0 10px}
+.talk .b{max-width:86%;padding:10px 13px;border-radius:16px;font-size:14px;line-height:1.45}
+.talk .b.tr{align-self:flex-end;background:rgba(233,196,106,.16)}
+.talk .b.c{align-self:flex-start;background:var(--glass2)}
+.talk .b small{display:block;font-size:11px;color:var(--mute);margin-top:4px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -334,7 +370,7 @@ select{width:100%;padding:12px 14px;border-radius:14px;background:rgba(0,0,0,.25
   <header class="topbar glass">
     <span class="brand">KÜRSÜ</span>
     <div class="grow"><span class="pill" id="hWeek"></span><span class="pill timer" id="hTimer"></span><span class="pill"><span class="ap" id="hAp"></span></span><span class="pill" id="hCred"></span></div>
-    <button class="readyb" id="readyBtn"></button>
+    <button class="sndb" data-snd aria-label="Ses">🔊</button><button class="readyb" id="readyBtn"></button>
   </header>
   <div class="mapbox">
     <svg id="map" preserveAspectRatio="xMidYMid meet"></svg>
@@ -342,7 +378,7 @@ select{width:100%;padding:12px 14px;border-radius:14px;background:rgba(0,0,0,.25
     <div class="pollstrip glass"><div class="stack" id="stack"></div><div class="legend" id="legend"></div></div>
   </div>
   <aside class="panel glass">
-    <nav class="tabs" id="tabs"><button data-t="il" class="on" data-i="tabProv">İl</button><button data-t="vaat" data-i="tabProm">Vaatler</button><button data-t="anket" data-i="tabPoll">Anket</button><button data-t="gundem" data-i="tabNews">Gündem</button></nav>
+    <nav class="tabs scroll" id="tabs"><button data-t="il" class="on" data-i="tabProv">İl</button><button data-t="vaat" data-i="tabProm">Vaatler</button><button data-t="anket" data-i="tabPoll">Anket</button><button data-t="akis">Akış</button><button data-t="gundem" data-i="tabNews">Gündem</button></nav>
     <div class="pbody" id="pbody"></div>
   </aside>
 </section>
@@ -352,6 +388,7 @@ select{width:100%;padding:12px 14px;border-radius:14px;background:rgba(0,0,0,.25
     <div>
       <span class="live"><i></i><span data-i="live">CANLI · SEÇİM GECESİ</span></span>
       <h2 class="serif" style="font-size:clamp(30px,5vw,46px);margin-top:8px;font-weight:500" data-i="ballots">Sandıklar açılıyor</h2>
+      <div class="stage3d" id="night3d" hidden></div>
       <svg id="nightmap" style="width:100%;margin-top:12px"></svg>
     </div>
     <div class="card glass">
@@ -364,13 +401,15 @@ select{width:100%;padding:12px 14px;border-radius:14px;background:rgba(0,0,0,.25
   </div>
 </section>
 
+<section id="debate" class="screen"><div class="deb-wrap" id="debWrap"></div></section>
+
 <section id="results" class="screen"><div class="res-wrap" id="resWrap"></div></section>
 
 <section id="gov" class="screen">
   <header class="topbar glass">
     <span class="brand">KÜRSÜ</span>
     <div class="grow"><span class="pill" id="gQ"></span><span class="pill timer" id="gTimer"></span><span class="pill" id="gAppr"></span><span class="pill" id="gRole"></span></div>
-    <button class="readyb" id="gReady"></button>
+    <button class="sndb" data-snd aria-label="Ses">🔊</button><button class="readyb" id="gReady"></button>
   </header>
   <div class="mapbox">
     <svg id="gmap" preserveAspectRatio="xMidYMid meet"></svg>
@@ -385,16 +424,57 @@ select{width:100%;padding:12px 14px;border-radius:14px;background:rgba(0,0,0,.25
 <div class="votebar" id="voteBar"></div>
 <button class="chatfab glass" id="chatFab" aria-label="Sohbet" hidden>💬<span class="badge" id="chatBadge" hidden></span></button>
 <div class="chat" id="chat">
-  <div class="hd"><div class="seg" style="margin:0;flex:1" id="chatSeg"><button data-c="all" class="on" data-i="chatAll">Genel</button><button data-c="party" data-i="chatParty">Parti</button></div><button class="x" id="chatClose" style="width:34px;height:34px;border-radius:50%;background:var(--glass2)">×</button></div>
+  <div class="hd"><button class="sndb" id="modBtn" hidden aria-label="Oda yönetimi">⚙</button><div class="seg" style="margin:0;flex:1" id="chatSeg"><button data-c="all" class="on" data-i="chatAll">Genel</button><button data-c="party" data-i="chatParty">Parti</button></div><button class="x" id="chatClose" style="width:34px;height:34px;border-radius:50%;background:var(--glass2)">×</button></div>
   <div class="msgs" id="chatMsgs"></div>
   <form id="chatForm"><input id="chatIn" maxlength="280" autocomplete="off" placeholder="Mesaj yaz"><button class="btn primary" style="padding:10px 16px" data-i="send">Gönder</button></form>
 </div>
 <div class="modal" id="modal"><div class="box" id="modalBox"></div></div>
 <div class="toast glass" id="toast"></div>
 
+<script>/* KÜRSÜ — moderasyon: küfür/hakaret filtresi. Sunucuda, Worker'da ve tarayıcıda aynı kod. */
+(function (root) {
+'use strict';
+// Kelimenin tamamı eşleşirse sansürlenir
+const EXACT = ['amk','aq','amq','sik','sg','siq','göt','oç','piç','mk','fuck','shit','cunt','dick','twat','slut','whore','bitch'];
+// Kelime bu köklerle başlarsa sansürlenir (masum kelimelerle çakışmayacak şekilde seçildi)
+const ROOTS = ['orospu','siktir','sikerim','sikeyim','sikiyim','sikik','sikim','sikiş','sikiyor','sokarım','sokayım','yarrak','yarak','amcık','amına','amını','ananı','ananın','pezevenk','kahpe','yavşak','şerefsiz','dalyarak','gavat','ibne','götveren','kaltak','sürtük','puşt','godoş','fuck','bitch','nigg','fagg','asshole','motherf'];
+
+function norm(w) {
+  return w.toLocaleLowerCase('tr-TR')
+    .replace(/0/g, 'o').replace(/1/g, 'i').replace(/3/g, 'e').replace(/4/g, 'a').replace(/5/g, 's').replace(/7/g, 't').replace(/@/g, 'a').replace(/\$/g, 's')
+    .replace(/[^a-zçğıöşü]/g, '')
+    .replace(/(.)\1{2,}/g, '$1$1');
+}
+function variants(n) {
+  // aksansız yazımları da yakala: s→ş, c→ç, g→ğ, o→ö, u→ü, i→ı
+  const plain = n.replace(/ş/g, 's').replace(/ç/g, 'c').replace(/ğ/g, 'g').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ı/g, 'i');
+  return [n, plain, n.replace(/(.)\1+/g, '$1'), plain.replace(/(.)\1+/g, '$1')];
+}
+const PLAIN = s => s.replace(/ş/g, 's').replace(/ç/g, 'c').replace(/ğ/g, 'g').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ı/g, 'i');
+const SKIP_PLAIN = new Set(['got', 'pic']); // İngilizcede masum kelimeler
+const EXACT_SET = new Set(EXACT.flatMap(w => SKIP_PLAIN.has(PLAIN(w)) ? [w] : [w, PLAIN(w)]));
+const ROOT_LIST = [...new Set(ROOTS.flatMap(w => [w, PLAIN(w)]))];
+function isBad(word) {
+  const n = norm(word); if (n.length < 2) return false;
+  // Türkçe karakterle yazılmış kelimeyi aksansızlaştırma (sıkıntı ≠ sikinti)
+  const vs = /[şçğöüı]/.test(n) ? [n, n.replace(/(.)\1+/g, '$1')] : variants(n);
+  return vs.some(v => EXACT_SET.has(v) || ROOT_LIST.some(r => v.startsWith(r)));
+}
+function censor(text) {
+  let hit = false;
+  const out = String(text).replace(/[^\s.,!?;:()"'«»\-]+/g, w => { if (isBad(w)) { hit = true; return w[0] + '*'.repeat(Math.max(2, w.length - 1)); } return w; });
+  return { text: out, hit };
+}
+function hasBad(text) { return censor(text).hit; }
+
+const API = { censor, hasBad, isBad };
+if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.Mod = API;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
 <script>/* KÜRSÜ — seçim motoru (saf JS, DOM yok). Sunucuda (Durable Object) ve tarayıcıda (antrenman modu) aynı kod çalışır. */
 (function (root) {
 'use strict';
+const Mod = (typeof module !== 'undefined' && module.exports) ? require('./mod.js') : root.Mod;
 
 const ISSUES = ['ekonomi','istihdam','konut','ulasim','saglik','egitim','tarim','guvenlik','cevre','deprem','turizm'];
 const ISSUE_LABEL = { ekonomi:'Ekonomi', istihdam:'İstihdam', konut:'Konut', ulasim:'Ulaşım', saglik:'Sağlık', egitim:'Eğitim', tarim:'Tarım', guvenlik:'Güvenlik', cevre:'Çevre', deprem:'Deprem', turizm:'Turizm' };
@@ -559,6 +639,7 @@ function foundParty(st, uid, def) {
   if (st.parties.length >= MAX_PARTIES) return { ok: false, msg: 'Bu odada parti sınırına ulaşıldı.' };
   const name = cleanText(def.name, 40), short = cleanText(def.short, 4).toLocaleUpperCase('tr-TR');
   if (name.length < 3 || short.length < 2) return { ok: false, msg: 'Parti adı ve kısaltması gerekli.' };
+  if (Mod.hasBad(name) || Mod.hasBad(short)) return { ok: false, msg: 'Parti adında uygunsuz ifade var.' };
   if (st.parties.some(p => p.short === short || p.name.toLocaleLowerCase('tr-TR') === name.toLocaleLowerCase('tr-TR'))) return { ok: false, msg: 'Bu isim ya da kısaltma alınmış.' };
   const color = def.color && !usedColors(st).has(def.color) && /^#[0-9a-f]{6}$/i.test(def.color) ? def.color : freeColor(st);
   const late = st.phase === 'campaign' ? Math.max(0, st.week - 1) * 0.02 : 0;
@@ -794,7 +875,8 @@ function runElection(st) {
   const natVotes = st.parties.map((_, j) => provVotes.reduce((a, v) => a + v.votes[j], 0));
   const totalCast = natVotes.reduce((a, b) => a + b, 0);
   const natShare = natVotes.map(v => v / totalCast);
-  const passed = natShare.map((s, j) => st.parties[j].independent || s >= THRESHOLD);
+  const TH = st.threshold ?? THRESHOLD;
+  const passed = natShare.map((s, j) => st.parties[j].independent || s >= TH);
   const seats = new Array(st.parties.length).fill(0);
   const provSeats = provVotes.map((pv, i) => {
     const r = dhondt(pv.votes.map((v, j) => passed[j] ? v : 0), st.provs[i].seats);
@@ -859,7 +941,7 @@ const API = {
   FISCAL_SPACE, TOTAL_SEATS, THRESHOLD, AP_PER_TURN, CAMPAIGN_WEEKS, MAX_PARTIES,
   buildProvinces, createGame, addUser, foundParty, foundIndependent, joinParty, leaveParty, partyOf, userRole,
   act, endTurn, runElection, newCampaign, updatePolls, addNews, rand, gauss, dhondt, credibility, promiseCost, coalitionOptions,
-  ideologyLabel: E_ideologyLabel, freeColor,
+  ideologyLabel: E_ideologyLabel, freeColor, sharesFor,
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.Engine = API;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
@@ -908,16 +990,21 @@ const REFORMS = [
   { id: 'r6', t: 'Kamu tasarruf paketi', d: 'Harcamalar kısılır, bütçe açığı düşer.', lean: 0.5, pop: -0.4, fx: { spendCut: 0.8, appr: -3 } },
 ];
 
+const CONST_REFORMS = [
+  { id: 'a1', t: 'Seçim barajını %3\'e indiren anayasa değişikliği', d: 'Küçük partilerin meclise girmesi kolaylaşır.', fx: { threshold: 0.03 } },
+  { id: 'a2', t: 'Yerel yönetimlere özerklik veren anayasa değişikliği', d: 'İllerde hükümet memnuniyeti artar, merkezin yükü azalır.', fx: { provSat: 6, conf: 2 } },
+  { id: 'a3', t: 'Yargı bağımsızlığını güçlendiren anayasa değişikliği', d: 'Piyasa güveni ve AB ilişkileri iyileşir.', fx: { conf: 8, rel: { AB: 12, ABD: 5 } } },
+];
 const COUNTRIES = [
-  { id: 'AB',  n: 'Avrupa Birliği', rel: 50, deals: ['ticaret', 'vize'] },
-  { id: 'ABD', n: 'ABD',            rel: 48, deals: ['ticaret', 'yatirim'] },
-  { id: 'RUS', n: 'Rusya',          rel: 55, deals: ['enerji', 'ticaret'] },
-  { id: 'CIN', n: 'Çin',            rel: 52, deals: ['yatirim', 'ticaret'] },
-  { id: 'KRF', n: 'Körfez ülkeleri', rel: 58, deals: ['yatirim', 'enerji'] },
-  { id: 'AZE', n: 'Azerbaycan',     rel: 85, deals: ['enerji', 'ticaret'] },
-  { id: 'YUN', n: 'Yunanistan',     rel: 38, deals: ['ticaret'] },
-  { id: 'IRN', n: 'İran',           rel: 46, deals: ['enerji', 'ticaret'] },
-  { id: 'IRK', n: 'Irak',           rel: 54, deals: ['ticaret', 'enerji'] },
+  { id: 'AB',  n: 'Avrupa Birliği', rel: 50, deals: ['ticaret', 'vize'], wants: 'hukuk reformları, düzensiz göçün kontrolü, gümrük birliğinin güncellenmesi', voice: 'kurallara bağlı, temkinli ve bürokratik' },
+  { id: 'ABD', n: 'ABD',            rel: 48, deals: ['ticaret', 'yatirim'], wants: 'güvenlik iş birliği, savunma alımları, bölgesel istikrar', voice: 'doğrudan, pazarlıkçı ve güvenlik odaklı' },
+  { id: 'RUS', n: 'Rusya',          rel: 55, deals: ['enerji', 'ticaret'], wants: 'doğalgaz satışı, turizm, yaptırımlara katılmama', voice: 'soğukkanlı, çıkarcı ve sert' },
+  { id: 'CIN', n: 'Çin',            rel: 52, deals: ['yatirim', 'ticaret'], wants: 'altyapı ihaleleri, Orta Koridor ticaret yolu, pazar erişimi', voice: 'sabırlı, uzun vadeli ve resmi' },
+  { id: 'KRF', n: 'Körfez ülkeleri', rel: 58, deals: ['yatirim', 'enerji'], wants: 'yatırım getirisi, savunma sanayii iş birliği, bölgesel nüfuz', voice: 'cömert ama karşılık bekleyen, nazik' },
+  { id: 'AZE', n: 'Azerbaycan',     rel: 85, deals: ['enerji', 'ticaret'], wants: 'kardeşlik ilişkileri, enerji hatları, ulaşım koridorları', voice: 'sıcak, samimi ve dostane' },
+  { id: 'YUN', n: 'Yunanistan',     rel: 38, deals: ['ticaret'], wants: 'Ege ve Doğu Akdeniz meselelerinde gerginliğin azalması, turizm', voice: 'mesafeli, şüpheci ama diyaloğa açık' },
+  { id: 'IRN', n: 'İran',           rel: 46, deals: ['enerji', 'ticaret'], wants: 'yaptırımlara rağmen ticaret, doğalgaz satışı, sınır güvenliği', voice: 'temkinli, ideolojik ve pazarlıkçı' },
+  { id: 'IRK', n: 'Irak',           rel: 54, deals: ['ticaret', 'enerji'], wants: 'su paylaşımı, Kalkınma Yolu projesi, petrol ihracatı', voice: 'pragmatik ve iş odaklı' },
 ];
 const DEALS = {
   ticaret: { t: 'Ticaret anlaşması', need: 55, dp: 2, fx: { growth: 0.25 } },
@@ -978,6 +1065,7 @@ function start(st, govParties) {
     votes: [], reports: [], lastReport: null,
     crisis: null, early: false, ended: false,
     lawsThisQ: 0, label: quarterLabel(1),
+    presUid: st.parties[r.president].leader || null, talks: {}, referendum: null, constDone: [], localDone: false,
   };
   const g = st.gov;
   // botun cumhurbaşkanı ise bakanları kendisi seçer
@@ -1058,9 +1146,9 @@ function vote(st, bill, choices) {
       if (bill.kind === 'gensoru' || bill.kind === 'erken') {
         s = inGov ? -2 + (g.approval < 30 && p.id !== g.president ? 1.6 : 0) : 0.8 + (50 - g.approval) * 0.04;
       } else if (inGov) {
-        s = 2.4 - Math.max(0, -(bill.lean || 0) * p.econ) * 2 - (p.id !== g.president && g.approval < 35 ? 1.2 : 0);
+        s = 2.4 - (bill.kind === 'anayasa' ? 0.6 : 0) - Math.max(0, -(bill.lean || 0) * p.econ) * 2 - (p.id !== g.president && g.approval < 35 ? 1.2 : 0);
       } else {
-        s = -1.2 + (bill.pop || 0) * 1.4 - Math.abs((bill.lean || 0) - p.econ) * 0.8 + (bill.kind === 'deal' ? 1 : 0) - (bill.kind === 'budget' ? 1.5 : 0);
+        s = -1.2 - (bill.kind === 'anayasa' ? 0.6 : 0) + (bill.pop || 0) * 1.4 - Math.abs((bill.lean || 0) - p.econ) * 0.8 + (bill.kind === 'deal' ? 1 : 0) - (bill.kind === 'budget' ? 1.5 : 0);
       }
       const pr = 1 / (1 + Math.exp(-s));
       choice = R(st) < pr ? 'evet' : (R(st) < 0.2 ? 'cekimser' : 'hayir');
@@ -1072,7 +1160,7 @@ function vote(st, bill, choices) {
     add(choice, main); add(choice === 'evet' ? 'hayir' : 'evet', rebels);
     rows.push({ party: p.id, choice, seats, rebels });
   });
-  const need = bill.kind === 'erken' ? 360 : bill.kind === 'gensoru' ? 301 : 0;
+  const need = bill.kind === 'erken' || bill.kind === 'anayasa' ? 360 : bill.kind === 'gensoru' ? 301 : 0;
   const passed = need ? yes >= need : yes > no;
   const v = { title: bill.title, kind: bill.kind, yes, no, abst, passed, rows, q: g.q, need };
   g.votes.unshift(v); if (g.votes.length > 30) g.votes.pop();
@@ -1115,6 +1203,8 @@ function applyFx(st, fx, sign) {
   if (fx.revenue) g.mods.revenue += fx.revenue * sign;
   if (fx.spendCut) g.mods.spendCut += fx.spendCut * sign;
   if (fx.oneOff) g.mods.oneOff += fx.oneOff;
+  if (fx.threshold) st.threshold = fx.threshold;
+  if (fx.provSat) g.provSat = g.provSat.map(v => clamp(v + fx.provSat, 2, 98));
   if (fx.rel) for (const k in fx.rel) g.relations[k] = clamp(g.relations[k] + fx.rel[k], 0, 100);
 }
 function proposeReform(st, id, choices) {
@@ -1324,6 +1414,10 @@ function endQuarter(st) {
     news(st, `${g.lastReport.year} yıl sonu raporu`, `Enflasyon %${a.infl.toFixed(1)} → %${b.infl.toFixed(1)}, işsizlik %${b.unemp.toFixed(1)}, büyüme %${b.growth.toFixed(1)}. ${kept}/${g.projects.length} vaat tutuldu.`, 'poll');
   } else g.lastReport = null;
 
+  // yerel seçimler (dönem ortası) ve referandum
+  g.lastLocal = null; g.lastRefRes = null;
+  if (!g.localDone && g.maxQ >= 8 && g.q === Math.floor(g.maxQ / 2)) g.lastLocal = runLocalElections(st);
+  if (g.referendum && g.referendum.q === g.q) g.lastRefRes = resolveReferendum(st);
   // çeyrek ilerle
   g.q++; g.lawsThisQ = 0; g.label = quarterLabel(Math.min(g.q, g.maxQ));
   g.dp = 2 + Math.round((g.ministers.disisleri ? g.ministers.disisleri.comp : 0.5) * 2);
@@ -1333,6 +1427,103 @@ function endQuarter(st) {
   if (g.q > g.maxQ) g.ended = true;
   if (g.ended) return { ended: true };
   return { ended: false };
+}
+// ---------- anayasa ve referandum ----------
+function proposeConstitution(st, id, choices) {
+  const g = st.gov, a = CONST_REFORMS.find(x => x.id === id);
+  if (!a || g.constDone.includes(id) || g.referendum) return null;
+  const v = vote(st, { kind: 'anayasa', title: a.t, lean: 0, pop: 0.2 }, choices);
+  if (v.yes >= 400) { g.constDone.push(id); applyFx(st, a.fx); v.note = '400 ve üzeri oyla doğrudan kabul edildi.'; news(st, 'Anayasa değişikliği doğrudan kabul edildi', a.t, 'boost'); }
+  else if (v.yes >= 360) {
+    g.referendum = { id, title: a.t, q: g.q + 1, stances: {} };
+    for (const p of st.parties) if (st.result.seats[p.id] > 0 && !p.human) g.referendum.stances[p.id] = g.parties.includes(p.id) ? 'evet' : (g.approval > 52 && R(st) < 0.5 ? 'evet' : 'hayir');
+    v.note = '360-399 arası oy: halk oylamasına gidiyor.'; v.passed = true;
+    news(st, 'Türkiye referanduma gidiyor', `${a.t} gelecek çeyrek sonunda halkın oyuna sunulacak.`, 'event');
+  } else v.note = '360 oyun altında kaldı, teklif düştü.';
+  return v;
+}
+function setRefStance(st, pid, s) { const g = st.gov; if (!g || !g.referendum || !st.result.seats[pid]) return false; g.referendum.stances[pid] = s === 'evet' ? 'evet' : 'hayir'; return true; }
+function resolveReferendum(st) {
+  const g = st.gov, ref = g.referendum; if (!ref) return null;
+  const sh = st.polls ? st.polls.shown : st.parties.map(() => 1 / st.parties.length);
+  let yes = 0.5 + (g.approval - 50) * 0.004 + G(st) * 0.03;
+  for (const p of st.parties) { const s = ref.stances[p.id]; if (s) yes += (s === 'evet' ? 1 : -1) * (st.result.natShare[p.id] || sh[p.id] || 0) * 0.3; }
+  yes = clamp(yes, 0.2, 0.8);
+  const passed = yes > 0.5; const a = CONST_REFORMS.find(x => x.id === ref.id);
+  if (passed) { g.constDone.push(ref.id); applyFx(st, a.fx); }
+  g.approval += (g.parties.some(j => ref.stances[j] === 'evet') ? (passed ? 3 : -4) : 0);
+  const res = { title: ref.title, yes, passed, stances: ref.stances };
+  news(st, `Referandum sonucu: %${(yes * 100).toFixed(1)} evet`, passed ? `${ref.title} kabul edildi.` : `${ref.title} reddedildi.`, passed ? 'boost' : 'scandal');
+  g.referendum = null; g.lastRef = res;
+  return res;
+}
+// ---------- yerel seçimler ----------
+function runLocalElections(st) {
+  const g = st.gov; const n = st.provs.length;
+  const noiseBase = st.parties.map(p => (g.parties.includes(p.id) ? (g.approval - 50) * 0.025 : 0));
+  const winners = [], shares = [];
+  for (let i = 0; i < n; i++) {
+    const noise = st.parties.map((p, j) => noiseBase[j] + (g.parties.includes(j) ? (g.provSat[i] - g.approval) * 0.02 : 0) + G(st) * 0.12);
+    const s = E.sharesFor(st, i, null, noise);
+    const w = s.indexOf(Math.max(...s)); winners.push(w); shares.push(Math.round(s[w] * 1000) / 1000);
+  }
+  const count = {}; winners.forEach(w => count[w] = (count[w] || 0) + 1);
+  for (const p of st.parties) { if (!p.provBonus) p.provBonus = new Array(n).fill(0); }
+  winners.forEach((w, i) => { st.parties[w].provBonus[i] += 0.12; });
+  const big = ['İstanbul', 'Ankara', 'İzmir', 'Bursa', 'Antalya'].map(k => st.provs.findIndex(p => p.key === k || p.name === k)).filter(i => i >= 0);
+  const govBig = big.filter(i => g.parties.includes(winners[i])).length;
+  g.approval += govBig >= 3 ? 2 : -2;
+  const order = Object.entries(count).sort((a, b) => b[1] - a[1]);
+  g.localDone = true;
+  st.local = { q: g.q, winners, shares, count };
+  news(st, `Yerel seçimler: ${order.map(([j, c]) => st.parties[j].short + ' ' + c + ' il').slice(0, 4).join(', ')}`, `Büyükşehirlerin ${govBig}/${big.length} tanesini hükümet partileri kazandı.`, 'event');
+  return st.local;
+}
+// ---------- yapay zeka diplomasisi ----------
+function negotiationPrompt(st, cid, text) {
+  const g = st.gov, c = COUNTRIES.find(x => x.id === cid); if (!c) return null;
+  const e = g.econ; const rel = Math.round(g.relations[cid]);
+  const have = g.deals.filter(d => d.c === cid).map(d => DEALS[d.k].t).join(', ') || 'yok';
+  const avail = c.deals.filter(k => !g.deals.some(d => d.c === cid && d.k === k)).map(k => `${k} (${DEALS[k].t}, gereken ilişki ${DEALS[k].need})`).join('; ') || 'yok';
+  const system = `Sen bir strateji oyununda ${c.n} hükümetinin müzakere heyetisin ve Türkiye'nin temsilcisiyle konuşuyorsun. Üslubun: ${c.voice}. Çıkarların: ${c.wants}.
+Türkiye ile ilişki puanı: ${rel}/100. Mevcut anlaşmalar: ${have}. Masadaki olası anlaşmalar: ${avail}.
+Türkiye'nin durumu: enflasyon %${e.infl.toFixed(0)}, büyüme %${e.growth.toFixed(1)}, kur ${e.fx.toFixed(0)} TL, piyasa güveni ${e.conf.toFixed(0)}/100.
+Kurallar: Gerçek kişilerin adını kullanma, kendini sadece "${c.n} heyeti" olarak tanıt. Kendi çıkarını koru, ilişki puanı düşükse kolay ikna olma, karşılık iste. Hakaret ya da oyun dışı taleplere nazikçe ama kısa cevap ver ve ilişkiyi düşür. Sadece listedeki anlaşmaları kabul edebilirsin.
+Cevabını SADECE şu JSON biçiminde ver, başka hiçbir şey yazma:
+{"reply":"en fazla 3 cümlelik Türkçe cevabın","decision":"accept|reject|counter|talk","deal":"ticaret|enerji|yatirim|vize|null","relation_change":-8 ile 8 arası tam sayı}`;
+  const hist = (g.talks[cid] || []).slice(-6).map(m => ({ role: m.from === 'tr' ? 'user' : 'assistant', content: m.from === 'tr' ? m.text : JSON.stringify({ reply: m.text }) }));
+  return { messages: [{ role: 'system', content: system }, ...hist, { role: 'user', content: text }] };
+}
+function parseNegotiation(raw) {
+  if (raw && typeof raw === 'object' && raw.reply) return raw;
+  const s = String(raw || ''); const m = s.match(/\{[\s\S]*\}/);
+  try { const j = JSON.parse(m ? m[0] : s); if (j && j.reply) return j; } catch {}
+  return s.trim() ? { reply: s.trim().slice(0, 400), decision: 'talk', deal: null, relation_change: 0 } : null;
+}
+function fallbackNegotiation(st, cid, text) {
+  const g = st.gov, c = COUNTRIES.find(x => x.id === cid), rel = g.relations[cid];
+  const t = String(text).toLocaleLowerCase('tr-TR');
+  const want = c.deals.find(k => ({ ticaret: /ticaret|gümrük|ihracat|serbest/, enerji: /enerji|gaz|petrol|elektrik|boru/, yatirim: /yatırım|fon|sermaye|altyapı/, vize: /vize|seyahat|pasaport/ })[k].test(t));
+  const rude = /aptal|salak|tehdit|savaş|yok edece/.test(t);
+  if (rude) return { reply: `${c.n} heyeti bu üslubu kabul edilemez buluyor. Görüşmeye ara veriyoruz.`, decision: 'reject', deal: null, relation_change: -6 };
+  if (!want) return { reply: `${c.n} heyeti olarak iyi niyetinizi not ettik. Somut bir teklifiniz varsa (ticaret, enerji, yatırım) masaya koyun.`, decision: 'talk', deal: null, relation_change: 2 };
+  const has = g.deals.some(d => d.c === cid && d.k === want);
+  if (has) return { reply: `Bu konuda zaten bir anlaşmamız var. Başka bir alanda iş birliği konuşabiliriz.`, decision: 'talk', deal: null, relation_change: 1 };
+  const need = DEALS[want].need;
+  if (rel >= need) return { reply: `${DEALS[want].t} teklifinizi olumlu karşılıyoruz. Meclisiniz onaylarsa imzaya hazırız.`, decision: 'accept', deal: want, relation_change: 3 };
+  if (rel >= need - 12) return { reply: `Teklif ilginç ama karşılığında daha fazlasını bekliyoruz: ${c.wants.split(',')[0]}. Bir adım atarsanız tekrar konuşalım.`, decision: 'counter', deal: null, relation_change: 2 };
+  return { reply: `İlişkilerimiz bu seviyede bir anlaşma için henüz yeterli değil. Önce güven inşa etmeliyiz.`, decision: 'reject', deal: null, relation_change: 0 };
+}
+function applyNegotiation(st, cid, res) {
+  const g = st.gov, c = COUNTRIES.find(x => x.id === cid);
+  const delta = clamp(Math.round(+res.relation_change || 0), -8, 8);
+  g.relations[cid] = clamp(g.relations[cid] + delta, 0, 100);
+  const reply = String(res.reply || '').replace(/[<>]/g, '').slice(0, 500);
+  (g.talks[cid] = g.talks[cid] || []).push({ from: cid, text: reply, delta });
+  if (g.talks[cid].length > 14) g.talks[cid].splice(0, g.talks[cid].length - 14);
+  let deal = null;
+  if (res.decision === 'accept' && res.deal && c.deals.includes(res.deal) && !g.deals.some(d => d.c === cid && d.k === res.deal) && g.relations[cid] >= DEALS[res.deal].need - 15) deal = res.deal;
+  return { reply, delta, deal };
 }
 function avgRel(g) { const v = Object.values(g.relations); return v.reduce((a, b) => a + b, 0) / v.length; }
 
@@ -1353,7 +1544,7 @@ function closeTerm(st) {
   E.newCampaign(st, g.early ? 6 : 8);
 }
 
-const API = { TERM_QUARTERS, SPEND, TAXES, REFORMS, COUNTRIES, DEALS, quarterLabel, formGovernment, start, appointMinister, replaceMinister,
+const API = { TERM_QUARTERS, SPEND, TAXES, REFORMS, CONST_REFORMS, COUNTRIES, DEALS, proposeConstitution, setRefStance, resolveReferendum, runLocalElections, negotiationPrompt, parseNegotiation, fallbackNegotiation, applyNegotiation, quarterLabel, formGovernment, start, appointMinister, replaceMinister,
   setBudget, computeDeficit, proposePromiseLaw, dealRatify, autoMinisters, playerCands, startLocal, cancelProject, proposeReform, proposeBudget, diplomacy, oppositionMove,
   earlyElectionByPresident, endQuarter, closeTerm, isGov, seatsOf };
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.Gov = API;
@@ -1366,11 +1557,29 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
 const isNode = typeof module !== 'undefined' && module.exports;
 const E = isNode ? require('./engine.js') : root.Engine;
 const Gv = isNode ? require('./gov.js') : root.Gov;
+const Mod = isNode ? require('./mod.js') : root.Mod;
 
-const DEFAULTS = { maxPlayers: 30, bots: 5, turnSec: 90, govSec: 120, weeks: 8, termQ: 20, nightSec: 28, coalSec: 90, voteSec: 35, termEndSec: 20 };
+const DEFAULTS = { maxPlayers: 30, bots: 5, turnSec: 90, govSec: 120, weeks: 8, termQ: 20, nightSec: 28, coalSec: 90, voteSec: 35, termEndSec: 20, debateSec: 45, debateVoteSec: 25, kurultaySec: 60 };
+const INACTIVE_MS = 5 * 60 * 1000, OWNER_MS = 15 * 60 * 1000;
 const LIMITS = { maxPlayers: [2, 30], bots: [0, 5], turnSec: [0, 600], govSec: [0, 900], weeks: [4, 12], termQ: [4, 20] };
 const clampN = (v, [a, b], d) => { v = Math.round(+v); return Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : d; };
 const txt = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
+
+const DEBATE_TOPICS = {
+  ekonomi: { q: 'Enflasyon ve hayat pahalılığıyla nasıl mücadele edeceksiniz?', s: [['Faizi yükseltip bütçe disiplini sağlayacağız.', 0.6], ['Maaşları enflasyona ezdirmeyeceğiz, asgari ücrete zam yapacağız.', -0.6], ['Üretimi ve ihracatı artırarak fiyatları düşüreceğiz.', 0]] },
+  istihdam: { q: 'Genç işsizliği nasıl çözeceksiniz?', s: [['Vergi teşvikiyle özel sektörün istihdamını artıracağız.', 0.5], ['Kamuda büyük bir istihdam seferberliği başlatacağız.', -0.5], ['Meslek eğitimi ve girişimcilik fonu kuracağız.', 0]] },
+  konut: { q: 'Kira ve konut krizini nasıl çözeceksiniz?', s: [['Devlet eliyle yüz binlerce sosyal konut yapacağız.', -0.5], ['İmar ve kredi kolaylığıyla piyasayı canlandıracağız.', 0.5], ['Kira artışlarına geçici tavan getireceğiz.', -0.2]] },
+  egitim: { q: 'Eğitimde fırsat eşitliğini nasıl sağlayacaksınız?', s: [['Ücretsiz yemek, yurt ve burs herkese.', -0.5], ['Okullara özerklik ve rekabet getireceğiz.', 0.5], ['Öğretmen maaşlarını ve sayısını artıracağız.', -0.1]] },
+  saglik: { q: 'Hastanelerdeki randevu krizine çözümünüz ne?', s: [['Katkı paylarını kaldırıp kamu hastanelerini büyüteceğiz.', -0.5], ['Özel sağlıkla iş birliğini artıracağız.', 0.5], ['Aile hekimliğini güçlendirip yükü dağıtacağız.', 0]] },
+  deprem: { q: 'Büyük depreme nasıl hazırlanacaksınız?', s: [['Devlet garantili kentsel dönüşüm seferberliği.', -0.3], ['Müteahhide teşvik, vatandaşa kredi desteği.', 0.4], ['Önce okul ve hastaneleri güçlendireceğiz.', 0]] },
+  dis: { q: 'Dış politikada önceliğiniz ne olacak?', s: [['Batı ile ilişkileri onarıp yatırım çekeceğiz.', 0.3], ['Bağımsız ve çok yönlü bir dış politika izleyeceğiz.', 0], ['Önce komşularla ticaret ve barış.', -0.2]] },
+  guvenlik: { q: 'Sokakta güvenliği nasıl artıracaksınız?', s: [['Polis sayısını artırıp cezaları ağırlaştıracağız.', 0.4], ['Sosyal politikalarla suçun kökenine ineceğiz.', -0.4], ['Teknoloji ve akıllı şehir sistemleri kuracağız.', 0.1]] },
+};
+const BOT_POSTS = {
+  campaign: ['{p}: "{i} meselesini biz çözeceğiz. Sandıkta görüşürüz!"', '{p}: "Bu kampanyada kimseyi ötekileştirmeden 81 ilin tamamına gidiyoruz."', '{p}: "Rakiplerimiz vaat dağıtıyor, biz hesabını yapıyoruz."', '{p}: "Gençlere sesleniyoruz: Gelecek sizin, oyunuz da öyle."'],
+  gov: ['{p}: "Verdiğimiz sözleri bir bir yerine getiriyoruz."', '{p}: "Ekonomide zor günler geride kalacak, sabır istiyoruz."'],
+  opp: ['{p}: "Enflasyon %{inf}! Bu hükümet halkı ezdi."', '{p}: "Seçimde verilen sözler nerede?"', '{p}: "Erken seçim şart, millet bu yönetimden bıktı."'],
+};
 
 function cleanOpts(o) {
   const out = { ...DEFAULTS };
@@ -1379,7 +1588,11 @@ function cleanOpts(o) {
 }
 
 class Room {
-  constructor(data) { Object.assign(this, data); this._out = []; this._dirty = false; }
+  constructor(data) {
+    Object.assign(this, data); this._out = []; this._dirty = false;
+    for (const [k, v] of Object.entries({ banned: {}, muted: {}, lastSeen: {}, feed: [], feedSeq: 1, feedFx: {}, lastPost: {}, kurultay: {}, debate: null, debateDone: {}, aiQueue: [] })) if (this[k] == null) this[k] = v;
+    for (const [k, v] of Object.entries(DEFAULTS)) if (this.opts && this.opts[k] == null) this.opts[k] = v;
+  }
   static create({ id, name, owner, opts, map, seed, now }) {
     const o = cleanOpts(opts);
     const st = E.createGame(map, { bots: o.bots, weeks: o.weeks }, seed);
@@ -1405,7 +1618,7 @@ class Room {
   party(uid) { return E.partyOf(this.st, uid); }
   isLeader(uid) { const p = this.party(uid); return !!p && p.leader === uid; }
   seatsOf(pid) { return this.st.result ? this.st.result.seats[pid] || 0 : 0; }
-  presLeader(uid) { const g = this.g; return !!g && this.st.parties[g.president].leader === uid; }
+  presLeader(uid) { const g = this.g; if (!g) return false; return g.presUid ? g.presUid === uid : this.st.parties[g.president].leader === uid; }
   isMinister(uid, key) { const g = this.g; return !!g && !!g.ministers[key] && g.ministers[key].uid === uid; }
   onlineCount() { return Object.keys(this.online).filter(k => this.online[k]).length; }
   humanVoters() { return this.st.parties.filter(p => p.human && p.leader && this.seatsOf(p.id) > 0).map(p => p.id); }
@@ -1416,6 +1629,7 @@ class Room {
       id: this.id, name: this.name, owner: this.owner, opts: this.opts, phase: this.phase, deadline: this.deadline, paused: this.paused,
       pending: this.pending.map(p => ({ id: p.id, kind: p.kind, title: p.title, proposer: p.proposer, choices: p.choices, deadline: p.deadline, voters: this.humanVoters() })),
       coal: this.coal, ready: this.ready, online: this.online, termSummary: this.termSummary, st,
+      muted: this.muted, feed: this.feed.slice(-60), kurultay: this.kurultay, debate: this.debate, aiWait: this.aiQueue.map(q => q.cid),
     };
   }
   summary() {
@@ -1427,30 +1641,36 @@ class Room {
   // ---------- bağlantı ----------
   connect(uid, name, now) {
     const users = this.st.users;
+    if (this.banned[uid]) { this.send(uid, { t: 'kicked' }); return this.flush(); }
     if (!users[uid] && Object.keys(users).length >= this.opts.maxPlayers) { this.send(uid, { t: 'full' }); return this.flush(); }
+    this.lastSeen[uid] = now;
     E.addUser(this.st, uid, txt(name, 24));
     this.online[uid] = true;
     if (this.paused) { this.deadline = now + this.paused; this.paused = 0; }
     const p = this.party(uid);
-    const chat = this.chat.filter(m => m.ch === 'all' || (p && m.ch === 'p' + p.id)).slice(-50);
+    const chat = this.chat.filter(m => !m.hidden && (m.ch === 'all' || (p && m.ch === 'p' + p.id))).slice(-50);
     this.send(uid, { t: 'welcome', you: uid, seed: this.st.seed, chat, now });
     this.dirty();
     return this.flush();
   }
   disconnect(uid, now) {
     if (this.online[uid]) { delete this.online[uid]; delete this.ready[uid]; }
+    this.lastSeen[uid] = now;
     if (!this.onlineCount() && this.deadline) { this.paused = Math.max(5000, this.deadline - now); this.deadline = 0; }
     this.dirty(); return this.flush();
   }
 
   // ---------- zaman ----------
   nextWake() {
-    const t = [this.deadline, this.coal && this.coal.deadline, ...this.pending.map(p => p.deadline)].filter(x => x > 0);
+    const t = [this.deadline, this.coal && this.coal.deadline, this.debate && this.debate.deadline, ...this.pending.map(p => p.deadline), ...Object.values(this.kurultay).map(k => k.deadline)].filter(x => x > 0);
     return t.length ? Math.min(...t) : 0;
   }
   tick(now) {
     for (const p of this.pending.slice()) if (p.deadline && now >= p.deadline) this.resolveVote(p, now);
     if (this.phase === 'coalition' && this.coal && now >= this.coal.deadline) this.coalTimeout(now);
+    if (this.phase === 'debate' && this.debate && this.debate.deadline && now >= this.debate.deadline) this.debateStep(now, true);
+    for (const pid of Object.keys(this.kurultay)) if (now >= this.kurultay[pid].deadline) this.resolveKurultay(+pid, now);
+    this.housekeeping(now);
     if (this.deadline && now >= this.deadline) this.advance(now);
     return this.flush();
   }
@@ -1462,8 +1682,12 @@ class Room {
   advance(now) {
     const st = this.st;
     this.ready = {};
+    this.feedFx = {};
+    this.handoverInactive(now);
     if (this.phase === 'campaign') {
       E.endTurn(st);
+      this.botPost('campaign');
+      if (st.phase === 'campaign' && !this.debateDone[st.term] && st.maxWeeks >= 4 && st.week === st.maxWeeks - 1) { this.startDebate(now); return this.dirty(); }
       if (st.phase === 'election') {
         E.runElection(st);
         this.phase = 'night'; this.setDeadline(this.opts.nightSec, now);
@@ -1475,15 +1699,253 @@ class Room {
       if (this.phase !== 'govern') return this.dirty();
       const res = Gv.endQuarter(st);
       if (this.g.lastReport) this.send('*', { t: 'report', r: this.g.lastReport });
+      if (this.g.lastLocal) this.send('*', { t: 'local', r: this.g.lastLocal });
+      if (this.g.lastRefRes) this.send('*', { t: 'referendum', r: this.g.lastRefRes });
+      this.botPost(Math.random() < 0.5 ? 'gov' : 'opp');
       if (res.ended) this.enterTermEnd(now);
       else this.setDeadline(this.opts.govSec, now);
     } else if (this.phase === 'termend') {
+      const early = this.termSummary && this.termSummary.early;
       Gv.closeTerm(st);
+      if (!early) st.maxWeeks = this.opts.weeks;
       this.termSummary = null; this.pending = [];
       this.phase = 'campaign'; this.setDeadline(this.opts.turnSec, now);
     }
     this.dirty();
   }
+
+  // ---------- bakım: liderlik devri, oda sahipliği ----------
+  housekeeping(now) {
+    const owner = this.owner;
+    if (owner && !this.online[owner] && (this.lastSeen[owner] || 0) + OWNER_MS < now) {
+      const cand = Object.keys(this.online).filter(u => this.online[u] && !this.banned[u]).sort((a, b) => (this.lastSeen[a] || 0) - (this.lastSeen[b] || 0))[0];
+      if (cand) { this.owner = cand; E.addNews(this.st, 'Odanın yönetimi devredildi', `${this.st.users[cand].name} artık oda sahibi.`, 'info'); this.dirty(); }
+    }
+    for (const u in this.muted) if (this.muted[u] < now) { delete this.muted[u]; this.dirty(); }
+  }
+  handoverInactive(now) {
+    const st = this.st;
+    for (const p of st.parties) {
+      if (!p.human || !p.leader || this.online[p.leader]) continue;
+      if ((this.lastSeen[p.leader] || 0) + INACTIVE_MS > now) continue;
+      const heir = p.members.filter(u => this.online[u]).sort((a, b) => (this.lastSeen[b] || 0) - (this.lastSeen[a] || 0))[0];
+      if (!heir) continue;
+      const old = p.leader;
+      p.leader = heir; p.members = [old, ...p.members.filter(u => u !== heir)]; p.leaderName = st.users[heir].name;
+      E.addNews(st, `${p.short}'de liderlik devri`, `${st.users[old].name} uzun süredir yok. Partiyi geçici olarak ${p.leaderName} yönetiyor.`, 'info');
+      if (this.g && this.g.presUid === old) { this.g.presUid = heir; E.addNews(st, 'Cumhurbaşkanı vekili', `${p.leaderName} cumhurbaşkanlığına vekâlet ediyor.`, 'info'); }
+      this.dirty();
+    }
+  }
+
+  // ---------- moderasyon ----------
+  isOwner(uid) { return this.owner === uid; }
+  moderate(uid, m, now) {
+    if (!this.isOwner(uid)) return this.err(uid, 'Bunu sadece oda sahibi yapabilir.');
+    const target = String(m.uid || ''); if (!this.st.users[target] || target === uid) return this.err(uid, 'Kullanıcı bulunamadı.');
+    const name = this.st.users[target].name;
+    if (m.t === 'mute') { this.muted[target] = now + Math.max(1, Math.min(60, +m.min || 10)) * 60000; this.toast(uid, `${name} susturuldu.`); this.send(target, { t: 'err', msg: `Oda sahibi seni ${Math.round((this.muted[target] - now) / 60000)} dakika susturdu.` }); }
+    else if (m.t === 'unmute') { delete this.muted[target]; this.toast(uid, `${name} artık konuşabilir.`); }
+    else if (m.t === 'kick') {
+      if (this.st.users[target].party != null) E.leaveParty(this.st, target);
+      if (this.g && this.g.presUid === target) this.g.presUid = null;
+      this.banned[target] = true; delete this.online[target]; delete this.ready[target];
+      this.send(target, { t: 'kicked' });
+      E.addNews(this.st, `${name} odadan atıldı`, 'Oda sahibi kararıyla.', 'scandal');
+    }
+    this.dirty();
+  }
+  report(uid, m, now) {
+    const list = m.kind === 'feed' ? this.feed : this.chat; const item = list.find(x => x.id === +m.id);
+    if (!item || item.uid === uid || item.hidden) return;
+    item.reporters = item.reporters || [];
+    if (item.reporters.includes(uid)) return this.toast(uid, 'Zaten şikâyet ettin.');
+    item.reporters.push(uid); item.rep = item.reporters.length;
+    const need = Math.max(2, Math.min(3, Math.ceil(this.onlineCount() / 3)));
+    if (item.rep >= need || this.isOwner(uid)) {
+      item.hidden = true; this.muted[item.uid] = now + 10 * 60000;
+      this.send('*', { t: 'hide', kind: m.kind === 'feed' ? 'feed' : 'chat', id: item.id });
+      this.send(item.uid, { t: 'err', msg: 'Mesajın şikâyet üzerine kaldırıldı, 10 dakika susturuldun.' });
+    } else this.toast(uid, 'Şikâyetin alındı.');
+    this.dirty();
+  }
+  mutedErr(uid, now) { if (this.muted[uid] && this.muted[uid] > now) { this.err(uid, `Susturuldun. ${Math.ceil((this.muted[uid] - now) / 60000)} dakika sonra yazabilirsin.`); return true; } return false; }
+
+  // ---------- Kürsü akışı ----------
+  post(uid, m, now) {
+    if (this.mutedErr(uid, now)) return;
+    const raw = txt(m.text, 200); if (raw.length < 3) return;
+    if (this.lastPost[uid] && now - this.lastPost[uid] < 45000) return this.err(uid, 'Akışa 45 saniyede bir paylaşım yapabilirsin.');
+    this.lastPost[uid] = now;
+    const p = this.party(uid);
+    this.feed.push({ id: this.feedSeq++, uid, name: this.st.users[uid].name, party: p ? p.id : null, text: Mod.censor(raw).text, at: now, likes: [] });
+    if (this.feed.length > 80) this.feed.shift();
+    this.dirty();
+  }
+  like(uid, m) {
+    const it = this.feed.find(x => x.id === +m.id); if (!it || it.hidden) return;
+    const i = it.likes.indexOf(uid);
+    if (i >= 0) { it.likes.splice(i, 1); return this.dirty(); }
+    it.likes.push(uid);
+    const p = it.party != null ? this.st.parties[it.party] : null; const mine = this.party(uid);
+    if (p && it.uid !== uid && (!mine || mine.id !== p.id)) {
+      const used = this.feedFx[p.id] || 0;
+      if (used < 0.05) {
+        this.feedFx[p.id] = used + 0.005;
+        if (this.phase === 'campaign') p.momentum += 0.005;
+        else if (this.g) this.g.approval += (this.g.parties.includes(p.id) ? 0.06 : -0.06);
+      }
+    }
+    this.dirty();
+  }
+  botPost(kind) {
+    const st = this.st; if (Math.random() > 0.5) return;
+    const bots = st.parties.filter(p => !p.human && !p.independent && (!st.result || kind === 'campaign' || (kind === 'gov' ? this.g && this.g.parties.includes(p.id) : this.g && !this.g.parties.includes(p.id))));
+    if (!bots.length) return;
+    const p = bots[Math.floor(Math.random() * bots.length)];
+    const tpl = BOT_POSTS[kind][Math.floor(Math.random() * BOT_POSTS[kind].length)];
+    const issue = E.ISSUE_LABEL[E.ISSUES[Math.floor(Math.random() * E.ISSUES.length)]];
+    const text = tpl.replace('{p}', p.leaderName || p.short).replace('{i}', issue).replace('{inf}', this.g ? this.g.econ.infl.toFixed(0) : '');
+    this.feed.push({ id: this.feedSeq++, uid: null, name: p.leaderName || p.short, party: p.id, text, at: Date.now(), likes: [], bot: true });
+    if (this.feed.length > 80) this.feed.shift();
+  }
+
+  // ---------- kurultay ----------
+  callKurultay(uid, now) {
+    const p = this.party(uid);
+    if (!p || p.independent || !p.human) return this.err(uid, 'Kurultay için bir partide olmalısın.');
+    if (p.leader === uid) return this.err(uid, 'Genel başkan kurultay çağıramaz, üyeler çağırır.');
+    const k = this.kurultay[p.id];
+    if (k) { if (!k.cands.includes(uid)) { k.cands.push(uid); k.votes[uid] = uid; E.addNews(this.st, `${p.short} kurultayında yeni aday`, `${this.st.users[uid].name} de genel başkanlığa aday.`, 'info'); } return this.dirty(); }
+    if (p.lastKurultay && now - p.lastKurultay < 8 * 60000) return this.err(uid, 'Partide yakın zamanda kurultay yapıldı.');
+    this.kurultay[p.id] = { cands: [p.leader, uid], votes: { [p.leader]: p.leader, [uid]: uid }, deadline: now + this.opts.kurultaySec * 1000 };
+    E.addNews(this.st, `${p.short} olağanüstü kurultaya gidiyor`, `${this.st.users[uid].name}, genel başkan ${p.leaderName}'e karşı aday oldu.`, 'event');
+    this.dirty();
+  }
+  kurultayVote(uid, cand, now) {
+    const p = this.party(uid); const k = p && this.kurultay[p.id];
+    if (!k) return this.err(uid, 'Partinde süren bir kurultay yok.');
+    if (!k.cands.includes(cand)) return;
+    if (k.cands.includes(uid)) return this.err(uid, 'Adaylar kendilerine oy verir.');
+    k.votes[uid] = cand;
+    const voters = [p.leader, ...p.members].filter(u => this.online[u]);
+    if (voters.every(u => k.votes[u])) this.resolveKurultay(p.id, now);
+    this.dirty();
+  }
+  resolveKurultay(pid, now) {
+    const k = this.kurultay[pid]; const p = this.st.parties[pid]; delete this.kurultay[pid]; if (!k || !p) return;
+    // oyuncu oyları 3 delege değerinde; ayrıca 6 parti delegesi oy kullanır (görevdeki lider hafif avantajlı, parti kötü gidiyorsa avantaj azalır)
+    const tally = {}; for (const c of k.cands) tally[c] = 0; for (const v of Object.values(k.votes)) if (v in tally) tally[v] += 3;
+    const hist = this.st.pollHistory; const trend = hist.length > 1 ? (hist[hist.length - 1].shares[pid] || 0) - (hist[Math.max(0, hist.length - 4)].shares[pid] || 0) : 0;
+    const incP = Math.max(0.25, Math.min(0.75, 0.55 + trend * 4));
+    for (let i = 0; i < 6; i++) { const c = Math.random() < incP ? p.leader : k.cands.filter(x => x !== p.leader)[Math.floor(Math.random() * (k.cands.length - 1))]; if (c in tally) tally[c]++; }
+    let win = p.leader; for (const c of k.cands) if (tally[c] > tally[win]) win = c;
+    p.lastKurultay = now;
+    const res = { party: pid, tally, winner: win, changed: win !== p.leader && !!this.st.users[win] && (win === p.leader || p.members.includes(win)) };
+    if (res.changed) {
+      const old = p.leader; p.leader = win; p.members = [old, ...p.members.filter(u => u !== win)]; p.leaderName = this.st.users[win].name;
+      E.addNews(this.st, `${p.short}'nin yeni genel başkanı ${p.leaderName}`, `Kurultay sonucu: ${k.cands.map(c => (this.st.users[c] ? this.st.users[c].name : '?') + ' ' + tally[c]).join(', ')}.`, 'boost');
+    } else E.addNews(this.st, `${p.short} kurultayı: ${p.leaderName} görevde kaldı`, `Oylar: ${k.cands.map(c => (this.st.users[c] ? this.st.users[c].name : '?') + ' ' + tally[c]).join(', ')}.`, 'info');
+    this.send('*', { t: 'kurultay', r: { ...res, names: Object.fromEntries(k.cands.map(c => [c, this.st.users[c] ? this.st.users[c].name : '?'])) } });
+    this.dirty();
+  }
+
+  // ---------- canlı münazara ----------
+  startDebate(now) {
+    const st = this.st;
+    const top = st.parties.filter(p => !p.independent).map(p => [st.polls.shown[p.id], p.id]).sort((a, b) => b[0] - a[0]);
+    if (top.length < 2) return;
+    const keys = Object.keys(DEBATE_TOPICS).sort(() => Math.random() - 0.5).slice(0, 3);
+    this.debateDone[st.term] = true;
+    this.debate = { a: top[0][1], b: top[1][1], topics: keys, round: 0, stage: 'answer', answers: {}, votes: {}, results: [], deadline: now + this.opts.debateSec * 1000 };
+    this.phase = 'debate'; this.deadline = 0; this.ready = {};
+    E.addNews(st, `Canlı münazara: ${st.parties[top[0][1]].short} - ${st.parties[top[1][1]].short}`, 'Seçim öncesi liderler karşı karşıya. Bütün Türkiye ekran başında.', 'event');
+    this.botDebaters(); this.debateStep(now, false);
+  }
+  botDebaters() {
+    const d = this.debate; const T = DEBATE_TOPICS[d.topics[d.round]];
+    for (const side of ['a', 'b']) {
+      const p = this.st.parties[d[side]];
+      if (!p.human && !d.answers[side]) { let best = 0; T.s.forEach((x, i) => { if (Math.abs(x[1] - p.econ) < Math.abs(T.s[best][1] - p.econ)) best = i; }); d.answers[side] = { s: best, text: '', bot: true }; }
+    }
+  }
+  debateAnswer(uid, m, now) {
+    const d = this.debate; if (!d || d.stage !== 'answer') return this.err(uid, 'Şu an cevap sırası değil.');
+    const side = ['a', 'b'].find(sd => this.st.parties[d[sd]].leader === uid); if (!side) return this.err(uid, 'Münazarada sadece iki parti lideri konuşur.');
+    if (d.answers[side]) return;
+    const T = DEBATE_TOPICS[d.topics[d.round]]; const s = Math.max(0, Math.min(T.s.length - 1, +m.s || 0));
+    d.answers[side] = { s, text: Mod.censor(txt(m.text, 160)).text };
+    this.debateStep(now, false); this.dirty();
+  }
+  debateVote(uid, side, now) {
+    const d = this.debate; if (!d || d.stage !== 'vote') return;
+    if (['a', 'b'].some(sd => this.st.parties[d[sd]].leader === uid)) return this.err(uid, 'Münazaracılar oy veremez.');
+    if (side !== 'a' && side !== 'b') return;
+    d.votes[uid] = side; this.debateStep(now, false); this.dirty();
+  }
+  debateVoters() { const d = this.debate; return Object.keys(this.online).filter(u => this.online[u] && !['a', 'b'].some(sd => this.st.parties[d[sd]].leader === u)); }
+  debateStep(now, timeout) {
+    const d = this.debate; if (!d) return;
+    if (d.stage === 'answer') {
+      if (!(d.answers.a && d.answers.b) && !timeout) return;
+      for (const sd of ['a', 'b']) if (!d.answers[sd]) d.answers[sd] = { s: -1, text: '' };
+      d.stage = 'vote'; d.votes = {}; d.deadline = now + this.opts.debateVoteSec * 1000;
+      if (!this.debateVoters().length) return this.debateStep(now, true);
+      return this.dirty();
+    }
+    if (d.stage === 'vote') {
+      if (!timeout && !this.debateVoters().every(u => d.votes[u])) return;
+      const T = DEBATE_TOPICS[d.topics[d.round]];
+      const score = sd => { const a = d.answers[sd]; const p = this.st.parties[d[sd]]; if (a.s < 0) return -0.4; const lean = T.s[a.s][1];
+        return 1 - Math.abs(lean - 0.05) * 0.6 + (Math.abs(lean - p.econ) < 0.4 ? 0.15 : -0.1) + (a.text && a.text.length >= 20 ? 0.1 : 0) + p.charisma * 0.2; };
+      const hv = Object.values(d.votes); const hA = hv.filter(v => v === 'a').length, hB = hv.length - hA;
+      const pA = Math.max(0.05, Math.min(0.95, 0.5 + 0.35 * (score('a') - score('b')) + Math.max(-0.3, Math.min(0.3, (hA - hB) * 0.06)) + (Math.random() - 0.5) * 0.06));
+      d.results.push({ topic: d.topics[d.round], sa: d.answers.a.s, sb: d.answers.b.s, ta: d.answers.a.text, tb: d.answers.b.text, pA, hA, hB, winner: pA >= 0.5 ? 'a' : 'b' });
+      d.round++; d.answers = {}; d.votes = {};
+      if (d.round >= d.topics.length) return this.endDebate(now);
+      d.stage = 'answer'; d.deadline = now + this.opts.debateSec * 1000; this.botDebaters();
+      this.dirty();
+      if (d.answers.a && d.answers.b) this.debateStep(now, false);
+    }
+  }
+  endDebate(now) {
+    const d = this.debate, st = this.st;
+    const wa = d.results.filter(r => r.winner === 'a').length, wb = d.results.length - wa;
+    const win = wa > wb ? 'a' : 'b', lose = win === 'a' ? 'b' : 'a';
+    const W = st.parties[d[win]], L = st.parties[d[lose]];
+    W.momentum += 0.08 + 0.04 * Math.abs(wa - wb); L.momentum -= 0.05; W.recog = Math.min(1, W.recog + 0.03); L.recog = Math.min(1, L.recog + 0.02);
+    E.addNews(st, `Münazarayı ${W.short} kazandı (${Math.max(wa, wb)}-${Math.min(wa, wb)})`, `${W.leaderName || W.short}, ${L.leaderName || L.short} karşısında öne çıktı. Anketlere yansıması bekleniyor.`, 'boost');
+    E.updatePolls(st, true);
+    this.send('*', { t: 'debateEnd', r: { a: d.a, b: d.b, wa, wb, winner: d[win], results: d.results, topics: d.topics } });
+    d.stage = 'done'; d.deadline = 0;
+    this.phase = 'campaign'; this.setDeadline(this.opts.turnSec, now);
+    this.dirty();
+  }
+
+  // ---------- yapay zeka diplomasisi ----------
+  negotiate(uid, m, now) {
+    const g = this.g; if (!this.presLeader(uid) && !this.isMinister(uid, 'disisleri')) return this.err(uid, 'Müzakereyi cumhurbaşkanı ya da Dışişleri bakanı yürütür.');
+    const cid = txt(m.c, 4); if (!Gv.COUNTRIES.some(c => c.id === cid)) return;
+    const text = Mod.censor(txt(m.text, 300)).text; if (text.length < 4) return this.err(uid, 'Mesaj çok kısa.');
+    if (this.aiQueue.some(q => q.cid === cid)) return this.err(uid, 'Karşı taraf hâlâ cevap yazıyor.');
+    if (g.dp < 1) return this.err(uid, 'Bu çeyrek diplomasi puanın bitti.');
+    g.dp -= 1;
+    (g.talks[cid] = g.talks[cid] || []).push({ from: 'tr', text, by: this.st.users[uid].name });
+    this.aiQueue.push({ uid, cid, text, prompt: Gv.negotiationPrompt(this.st, cid, text) });
+    this.dirty();
+  }
+  takeAI() { return this.aiQueue.slice(); }
+  applyAI(item, raw, now) {
+    this.aiQueue = this.aiQueue.filter(q => q !== item && !(q.cid === item.cid && q.text === item.text));
+    if (!this.g) return this.flush();
+    const parsed = Gv.parseNegotiation(raw) || Gv.fallbackNegotiation(this.st, item.cid, item.text);
+    const r = Gv.applyNegotiation(this.st, item.cid, parsed);
+    const C = Gv.COUNTRIES.find(c => c.id === item.cid);
+    if (r.deal) this.openVote('deal', { c: item.cid, k: r.deal }, `${C.n} ile ${Gv.DEALS[r.deal].t.toLowerCase()}`, this.g.president, now);
+    this.send('*', { t: 'talk', c: item.cid, delta: r.delta, deal: r.deal });
+    this.dirty(); return this.flush();
+  }
+  runFallbackAI(now) { let out = []; for (const it of this.takeAI()) out = out.concat(this.applyAI(it, Gv.fallbackNegotiation(this.st, it.cid, it.text), now)); return out.concat(this.flush()); }
 
   // ---------- koalisyon ----------
   startCoalition(now) {
@@ -1582,6 +2044,7 @@ class Room {
       case 'promise': res = Gv.proposePromiseLaw(st, v.arg, v.choices); break;
       case 'reform': res = Gv.proposeReform(st, v.arg, v.choices); break;
       case 'budget': res = Gv.proposeBudget(st, v.choices); break;
+      case 'anayasa': res = Gv.proposeConstitution(st, v.arg, v.choices); break;
       case 'deal': res = Gv.dealRatify(st, v.arg.c, v.arg.k, v.choices).vote; break;
       case 'gensoru': res = Gv.oppositionMove(st, 'gensoru', v.proposer, v.choices); break;
       case 'erken': res = Gv.oppositionMove(st, 'erken', v.proposer, v.choices); break;
@@ -1593,7 +2056,8 @@ class Room {
 
   // ---------- mesajlar ----------
   handle(uid, msg, now) {
-    if (!msg || typeof msg.t !== 'string' || !this.st.users[uid]) return this.flush();
+    if (!msg || typeof msg.t !== 'string' || !this.st.users[uid] || this.banned[uid]) return this.flush();
+    this.lastSeen[uid] = now;
     try { this.route(uid, msg, now); } catch (e) { this.err(uid, 'Sunucu hatası: ' + (e && e.message)); }
     return this.flush();
   }
@@ -1607,11 +2071,17 @@ class Room {
         if (m.mode === 'party') return done(E.joinParty(st, uid, +m.pid));
         if (m.mode === 'indep') return done(E.foundIndependent(st, uid, { prov: m.prov, econ: m.econ, soc: m.soc }));
         return;
-      case 'leave': return done(E.leaveParty(st, uid));
+      case 'leave': {
+        const p = this.party(uid); const r = E.leaveParty(st, uid);
+        if (r.ok && this.g && this.g.presUid === uid) this.g.presUid = p && p.leader ? p.leader : null;
+        if (p && this.kurultay[p.id]) delete this.kurultay[p.id];
+        return done(r);
+      }
       case 'ready':
         this.ready[uid] = !!m.v; this.dirty(); this.checkReady(now); return;
       case 'chat': {
-        const text = txt(m.text, 280); if (!text) return;
+        if (this.mutedErr(uid, now)) return;
+        const text = Mod.censor(txt(m.text, 280)).text; if (!text) return;
         if (this.lastChat[uid] && now - this.lastChat[uid] < 800) return this.err(uid, 'Biraz yavaş kanka.');
         this.lastChat[uid] = now;
         const p = this.party(uid); const ch = m.ch === 'party' && p ? 'p' + p.id : 'all';
@@ -1626,6 +2096,14 @@ class Room {
         const a = m.a || {};
         return done(E.act(st, uid, { type: txt(a.type, 10), prov: a.prov == null ? null : +a.prov, region: txt(a.region, 4), promise: txt(a.promise, 4) }));
       }
+      case 'mute': case 'unmute': case 'kick': return this.moderate(uid, m, now);
+      case 'report': return this.report(uid, m, now);
+      case 'post': return this.post(uid, m, now);
+      case 'like': return this.like(uid, m);
+      case 'kurultay': return this.callKurultay(uid, now);
+      case 'kurultayOy': return this.kurultayVote(uid, String(m.cand || ''), now);
+      case 'debateAnswer': return this.debateAnswer(uid, m, now);
+      case 'debateVote': return this.debateVote(uid, m.side, now);
       case 'coalPick': return this.coalPick(uid, +m.idx, now);
       case 'coalAnswer': return this.coalAnswer(uid, !!m.accept, now);
     }
@@ -1655,10 +2133,18 @@ class Room {
           const rf = Gv.REFORMS.find(x => x.id === m.arg); if (!rf || g.reformsDone.includes(rf.id)) return this.err(uid, 'Reform bulunamadı.');
           return void this.openVote('reform', rf.id, rf.t, g.president, now);
         }
+        if (kind === 'anayasa') {
+          const a = Gv.CONST_REFORMS.find(x => x.id === m.arg);
+          if (!a || g.constDone.includes(a.id)) return this.err(uid, 'Bu değişiklik zaten yapıldı.');
+          if (g.referendum || this.pending.some(p => p.kind === 'anayasa')) return this.err(uid, 'Önce süren anayasa süreci bitmeli.');
+          return void this.openVote('anayasa', a.id, a.t, g.president, now);
+        }
         if (kind === 'budget') { if (g.budgetPassed) return this.err(uid, 'Bu yılın bütçesi zaten kabul edildi.'); return void this.openVote('budget', null, `${Gv.quarterLabel(g.q).slice(0, 4)} yılı bütçe kanunu`, g.president, now); }
         return;
       }
       case 'vote': return this.castVote(uid, +m.id, m.choice, now);
+      case 'refStance': { if (!myParty || myParty.leader !== uid) return this.err(uid, 'Partinin tutumunu genel başkan belirler.'); if (!Gv.setRefStance(st, myParty.id, m.s)) return this.err(uid, 'Süren bir referandum yok.'); this.dirty(); return; }
+      case 'negotiate': return this.negotiate(uid, m, now);
       case 'start': if (!this.presLeader(uid)) return this.err(uid, 'Yetkin yok.'); return done(Gv.startLocal(st, +m.idx) ? { ok: true, msg: 'Proje başladı.' } : { ok: false, msg: 'Başlatılamadı.' });
       case 'cancel': if (!this.presLeader(uid)) return this.err(uid, 'Yetkin yok.'); return done(Gv.cancelProject(st, +m.idx) ? { ok: true, msg: 'Vaat iptal edildi.' } : { ok: false, msg: 'İptal edilemedi.' });
       case 'appoint': case 'replace': {
@@ -1690,7 +2176,7 @@ class Room {
   }
 }
 
-const API = { Room, DEFAULTS, cleanOpts };
+const API = { Room, DEFAULTS, cleanOpts, DEBATE_TOPICS };
 if (isNode) module.exports = API; else root.RoomLib = API;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 </script>
@@ -1727,7 +2213,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-lang
 // ================= GENEL =================
 let auth = null, net = null, S = null, st = null, myUid = null, clockOff = 0, provCache = {};
 let screen = null, spectate = false, sel = null, tab = 'il', gsel = null, gtab = 'ozet', unreadNews = 0;
-let chatMsgs = [], chatOpen = false, chatCh = 'all', chatUnread = 0;
+let chatMsgs = [], chatOpen = false, chatCh = 'all', chatUnread = 0, kicked = false;
 let nightKey = null, nightShown = false, termKey = null, pickMode = 'party', pickColor = null;
 const eventQueue = [];
 
@@ -1790,7 +2276,7 @@ $('#createForm').onsubmit = async e => {
 
 // ================= AĞ =================
 function enterRoom(id) {
-  if (net) net.close();
+  if (net) net.close(); kicked = false;
   S = null; st = null; spectate = false; chatMsgs = []; nightKey = null; termKey = null; sel = null; gsel = null;
   try { history.replaceState(null, '', '#' + id); } catch {}
   const url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/rooms/' + id + '/ws?token=' + encodeURIComponent(auth.token);
@@ -1799,7 +2285,7 @@ function enterRoom(id) {
     ws = new WebSocket(url);
     ws.onopen = () => { tries = 0; };
     ws.onmessage = e => { try { onMsg(JSON.parse(e.data)); } catch (er) { console.error(er); } };
-    ws.onclose = ev => { if (closed) return; if (tries > 6) { toast('Odaya bağlanılamadı', false); leaveRoom(); return; } toast('Bağlantı koptu, yeniden bağlanılıyor…', false); setTimeout(open, Math.min(8000, 600 * 2 ** tries++)); };
+    ws.onclose = ev => { if (closed || kicked || ev.code === 4003) return; if (tries > 6) { toast('Odaya bağlanılamadı', false); leaveRoom(); return; } toast('Bağlantı koptu, yeniden bağlanılıyor…', false); setTimeout(open, Math.min(8000, 600 * 2 ** tries++)); };
   };
   open();
   pingT = setInterval(() => { if (ws && ws.readyState === 1) ws.send('{"t":"ping"}'); }, 25000);
@@ -1812,7 +2298,7 @@ function startLocal() {
   room.opts.nightSec = 0; room.opts.termEndSec = 0;
   const deliver = out => { for (const o of out) if (o.to === '*' || o.to === 'me') onMsg(JSON.parse(JSON.stringify(o.msg))); };
   const iv = setInterval(() => deliver(room.tick(Date.now())), 1000);
-  net = { id: 'LOCAL1', local: true, send: m => setTimeout(() => deliver(room.handle('me', m, Date.now())), 0), close: () => clearInterval(iv) };
+  net = { id: 'LOCAL1', local: true, send: m => setTimeout(() => { deliver(room.handle('me', m, Date.now())); if (room.aiQueue.length) setTimeout(() => deliver(room.runFallbackAI(Date.now())), 1200); }, 0), close: () => clearInterval(iv) };
   deliver(room.connect('me', auth ? auth.name : 'Sen', Date.now()));
   window.__kursuLocal = room; // yalnızca antrenman modu: geliştirici testi
 }
@@ -1836,7 +2322,14 @@ function onMsg(m) {
     case 'err': toast(m.msg, false); break;
     case 'toast': toast(m.msg, true); break;
     case 'chat': chatMsgs.push(m.m); if (chatMsgs.length > 200) chatMsgs.shift(); if (!chatOpen && m.m.uid !== myUid) { chatUnread++; } renderChat(); break;
-    case 'vote': queueEvent(() => showVote(m.v)); break;
+    case 'vote': queueEvent(() => showVote(m.v)); window.FX && FX.gavel(); break;
+    case 'kicked': toast('Oda sahibi seni odadan çıkardı.', false); kicked = true; leaveRoom(); break;
+    case 'hide': { const x = chatMsgs.find(c => c.id === m.id); if (m.kind === 'chat' && x) { x.hidden = true; renderChat(); } break; }
+    case 'kurultay': queueEvent(() => kurultayModal(m.r)); window.FX && FX.chime(); break;
+    case 'debateEnd': queueEvent(() => debateEndModal(m.r)); window.FX && FX.chime(); break;
+    case 'talk': window.FX && FX.notify(); break;
+    case 'local': queueEvent(() => localModal(m.r)); window.FX && FX.chime(); break;
+    case 'referendum': queueEvent(() => refModal(m.r)); break;
     case 'report': queueEvent(() => yearReport(m.r)); break;
     case 'partyVote': queueEvent(() => openModal(`<div class="sub">PARTİ İÇİ OYLAMA</div><div class="h3" style="margin-top:4px">Bakan değişikliği</div><div class="vt"><div><b>${m.r.yes}</b><small>Evet</small></div><div><b>${m.r.no}</b><small>Hayır</small></div></div><div class="verdict" style="color:${m.r.ok ? 'var(--ok)' : 'var(--bad)'}">${m.r.ok ? 'Bakan değişti' : 'Bakan görevde kaldı'}</div><button class="btn primary" style="width:100%;margin-top:14px" data-close>Tamam</button>`)); break;
     case 'full': toast('Oda dolu.', false); leaveRoom(); break;
@@ -1852,8 +2345,11 @@ function onPhase(prev) {
 function route() {
   if (!S) return;
   const inParty = !!myP();
-  if (!inParty && !spectate && S.phase !== 'night') return renderPick();
+  if (!inParty && !spectate && S.phase !== 'night' && S.phase !== 'debate') return renderPick();
+  $('#modBtn').hidden = S.owner !== myUid;
+  refreshNeg();
   if (S.phase === 'campaign') { if (screen !== 'game') { show('game'); buildMap($('#map')); } render(); }
+  else if (S.phase === 'debate') { renderDebate(); }
   else if (S.phase === 'night') { if (nightKey !== st.term) { nightKey = st.term; nightShown = false; startNight(); } else if (nightShown) renderResults(); }
   else if (S.phase === 'coalition') { if (screen !== 'results') show('results'); renderResults(); }
   else if (S.phase === 'govern' || S.phase === 'termend') {
@@ -1863,7 +2359,7 @@ function route() {
   }
   renderVoteBar();
 }
-function render() { if (!st) return; if (screen === 'game') renderCampaign(); else if (screen === 'gov') gRender(); else if (screen === 'results') renderResults(); else if (screen === 'pick') renderPick(); }
+function render() { if (!st) return; if (screen === 'debate') return renderDebate(); if (screen === 'game') renderCampaign(); else if (screen === 'gov') gRender(); else if (screen === 'results') renderResults(); else if (screen === 'pick') renderPick(); }
 
 // ================= HARİTA =================
 function buildMap(svg) {
@@ -1978,7 +2474,8 @@ function partyBars(shares, limit, hl) {
 function stars(v) { const n = Math.max(1, Math.min(5, Math.round(v * 30))); return '★'.repeat(n) + '☆'.repeat(5 - n); }
 function renderPanel() {
   const b = $('#pbody'); if (!b) return;
-  b.innerHTML = tab === 'il' ? ilPanel() : tab === 'vaat' ? vaatPanel() : tab === 'anket' ? anketPanel() : gundemPanel();
+  if (tab === 'akis' && document.activeElement && document.activeElement.id === 'postIn') return;
+  b.innerHTML = tab === 'il' ? ilPanel() : tab === 'vaat' ? vaatPanel() : tab === 'anket' ? anketPanel() : tab === 'akis' ? feedPanel() : gundemPanel();
 }
 function ilPanel() {
   if (sel == null) return '<p class="empty">Haritada bir il seç.</p>';
@@ -2030,9 +2527,10 @@ function partyRow(p, val) {
 function anketPanel() {
   const ord = st.parties.slice().sort((a, b) => st.polls.shown[b.id] - st.polls.shown[a.id]);
   const P = myP();
-  return `<div class="h3">Genel anket</div><div class="sub">Hata payı ±1,5 puan · Baraj %7 (bağımsızlara baraj yok)</div>
-  <div class="sec">${ord.map(p => partyRow(p, `<span style="color:${!p.independent && st.polls.shown[p.id] < E.THRESHOLD ? 'var(--dim)' : ''}">${pct(st.polls.shown[p.id])}</span>`)).join('')}</div>
+  return `<div class="h3">Genel anket</div><div class="sub">Hata payı ±1,5 puan · Baraj %${Math.round((st.threshold || E.THRESHOLD) * 100)} (bağımsızlara baraj yok)</div>
+  <div class="sec">${ord.map(p => partyRow(p, `<span style="color:${!p.independent && st.polls.shown[p.id] < (st.threshold || E.THRESHOLD) ? 'var(--dim)' : ''}">${pct(st.polls.shown[p.id])}</span>`)).join('')}</div>
   <div class="sec"><h4>Haftalık seyir</h4>${spark()}</div>
+  ${kurultayBlock()}
   ${P ? `<button class="btn ghost" style="width:100%;margin-top:10px" id="leaveParty">${P.independent ? 'Adaylıktan çekil' : 'Partiden ayrıl'}</button>` : ''}`;
 }
 function gundemPanel() { return `<div class="h3">Türkiye Gündemi</div><div class="sec news">${st.news.map(n => `<div class="n ${n.kind}"><em>${esc((n.label || 'Hafta ' + n.week).toLocaleUpperCase('tr-TR'))}</em><b>${esc(n.title)}</b>${n.body ? `<small>${esc(n.body)}</small>` : ''}</div>`).join('')}</div>`; }
@@ -2062,7 +2560,11 @@ $('#modalBox').addEventListener('click', e => {
 // ================= SEÇİM GECESİ =================
 function startNight() {
   const r = st.result; show('night');
-  const svg = $('#nightmap'); buildMap(svg); $('#nDone').disabled = true;
+  const svg = $('#nightmap'); buildMap(svg); $('#nDone').disabled = true; svg.style.display = '';
+  if (night3d) { night3d.dispose(); night3d = null; }
+  const counted = [];
+  if (window.FX3D) FX3D.night($('#night3d'), MAP).then(c => { if (!c || screen !== 'night') { if (c) c.dispose(); return; } night3d = c; svg.style.display = 'none'; for (const [i, col, sh] of counted) c.set(i, col, sh); });
+  window.FX && FX.whoosh();
   const order = st.provs.map((_, i) => i).sort(() => Math.random() - 0.5);
   const run = new Array(st.parties.length).fill(0); let cast = 0, k = 0;
   const step = () => {
@@ -2071,16 +2573,30 @@ function startNight() {
     pv.votes.forEach((v, j) => run[j] += v); cast += pv.cast;
     const w = pv.votes.indexOf(Math.max(...pv.votes));
     const el = svg.querySelector(`path[data-i="${i}"]`); if (el) el.style.fill = st.parties[w].color;
+    const sh = pv.votes[w] / pv.cast; counted.push([i, st.parties[w].color, sh]); if (night3d) night3d.set(i, st.parties[w].color, sh);
+    if (k % 2 === 0) window.FX && FX.tick();
     $('#nCount').textContent = pct(cast / r.totalCast, 1);
     $('#nTick').textContent = `${st.provs[i].name}: ${st.parties[w].short} birinci (${pct(pv.votes[w] / pv.cast)})`;
     const tot = run.reduce((a, b) => a + b, 0);
     $('#nBars').innerHTML = '<h4 style="font-size:11px;color:var(--dim);letter-spacing:.08em;margin-bottom:9px">MİLLETVEKİLİ · GENEL</h4>' + partyBars(run.map(v => v / tot), 8);
     if (k < order.length) setTimeout(step, 110 + Math.random() * 110);
-    else { $('#nTick').textContent = 'Bütün sandıklar açıldı.'; $('#nDone').disabled = false; $('#nCount').textContent = '%100'; }
+    else { $('#nTick').textContent = 'Bütün sandıklar açıldı.'; $('#nDone').disabled = false; $('#nCount').textContent = '%100'; window.FX && FX.chime(); }
   };
   setTimeout(step, 700);
 }
-$('#nDone').onclick = () => { nightShown = true; show('results'); renderResults(); };
+let night3d = null;
+$('#nDone').onclick = () => { nightShown = true; if (night3d) { night3d.dispose(); night3d = null; } show('results'); renderResults(); };
+function hemiData(seats) {
+  const order = st.parties.map(p => p.id).filter(j => seats[j] > 0).sort((a, b) => (st.parties[a].independent - st.parties[b].independent) || st.parties[a].econ - st.parties[b].econ);
+  const rows = 12, R0 = 0.38, pts = [];
+  const radii = Array.from({ length: rows }, (_, i) => R0 + (1 - R0) * i / (rows - 1));
+  const sumR = radii.reduce((a, b) => a + b, 0);
+  const counts = radii.map(r => Math.round(E.TOTAL_SEATS * r / sumR)); counts[rows - 1] += E.TOTAL_SEATS - counts.reduce((a, b) => a + b, 0);
+  radii.forEach((r, ri) => { const n = counts[ri]; for (let s = 0; s < n; s++) { const a = Math.PI * (1 - s / (n - 1)); pts.push({ a, x: Math.cos(a) * r, y: Math.sin(a) * r, row: ri }); } });
+  pts.sort((p, q) => q.a - p.a);
+  const cols = []; order.forEach(j => { for (let s = 0; s < seats[j]; s++) cols.push(st.parties[j].color); });
+  return { pts, cols };
+}
 function hemicycle(seats) {
   const order = st.parties.map(p => p.id).filter(j => seats[j] > 0).sort((a, b) => (st.parties[a].independent - st.parties[b].independent) || st.parties[a].econ - st.parties[b].econ);
   const rows = 12, R0 = 0.38, pts = [];
@@ -2114,17 +2630,24 @@ function renderResults() {
   const pres = P[r.president];
   const ord = P.slice().sort((a, b) => r.natShare[b.id] - r.natShare[a.id]);
   let verdict = '';
-  if (me) { if (r.president === me.id) verdict = `Tebrikler! ${esc(me.leaderName)} Türkiye'nin yeni cumhurbaşkanı.`; else if (r.seats[me.id] > 0) verdict = `${esc(me.short)} meclise ${r.seats[me.id]} milletvekiliyle girdi.`; else verdict = me.independent ? 'Bağımsız aday seçilemedi.' : `${esc(me.short)} %7 barajını geçemedi.`; }
+  if (me) { if (r.president === me.id) verdict = `Tebrikler! ${esc(me.leaderName)} Türkiye'nin yeni cumhurbaşkanı.`; else if (r.seats[me.id] > 0) verdict = `${esc(me.short)} meclise ${r.seats[me.id]} milletvekiliyle girdi.`; else verdict = me.independent ? 'Bağımsız aday seçilemedi.' : `${esc(me.short)} %${Math.round((st.threshold || E.THRESHOLD) * 100)} barajını geçemedi.`; }
   $('#resWrap').innerHTML = `
   <div class="banner glass" style="border-color:${pres.color}"><div class="pill" style="margin-bottom:12px">Cumhurbaşkanı</div><h2>${esc(pres.leaderName || pres.short)}</h2><p>${esc(pres.name)} · ${r.round2 ? 'ikinci turda ' + pct(r.president === r.round2.a ? r.round2.sa : r.round2.sb) : 'ilk turda ' + pct(r.round1[r.president])}</p>${verdict ? `<p style="color:var(--text);margin-top:14px;font-weight:600">${verdict}</p>` : ''}</div>
   ${coalBox()}
   <div class="res-grid">
-    <div class="card glass"><div class="h3">Meclis dağılımı</div>${hemicycle(r.seats)}
+    <div class="card glass"><div class="h3">Meclis dağılımı</div><div class="hemi3d" id="hemiSlot" hidden></div><div id="hemiSvg">${hemicycle(r.seats)}</div>
       <table class="tbl"><tr><th>Parti</th><th class="r">Oy</th><th class="r">Sandalye</th></tr>${ord.filter(p => r.natShare[p.id] > 0.0005).map(p => `<tr><td><span class="dot" style="background:${p.color}"></span>${me && p.id === me.id ? '<b>' : ''}${esc(p.independent ? p.name : p.short)}${me && p.id === me.id ? '</b>' : ''}</td><td class="r">${pct(r.natShare[p.id])}</td><td class="r" style="${r.passed[p.id] ? '' : 'color:var(--dim)'}">${r.passed[p.id] ? r.seats[p.id] : 'baraj altı'}</td></tr>`).join('')}</table>
       <p class="sub" style="margin-top:10px">${fmt(r.totalCast)} geçerli oy</p></div>
     <div class="card glass"><div class="h3">Cumhurbaşkanlığı</div><div class="sec"><h4>1. tur</h4>${partyBars(r.round1)}</div>
       ${r.round2 ? `<div class="sec"><h4>2. tur</h4>${partyBars(P.map(p => p.id === r.round2.a ? r.round2.sa : p.id === r.round2.b ? r.round2.sb : 0), 2)}</div>` : '<p class="sub sec">Aday ilk turda %50\'yi geçti.</p>'}</div>
   </div>`;
+  attachHemi3D();
+}
+function attachHemi3D() {
+  const slot = $('#hemiSlot'); if (!slot || !window.FX3D) return;
+  const r = st.result; const key = st.term + ':' + r.seats.join(',');
+  slot.hidden = false;
+  FX3D.hemi(slot, hemiData(r.seats), key).then(ok => { if (ok && $('#hemiSvg') && slot.isConnected) $('#hemiSvg').hidden = true; else slot.hidden = true; });
 }
 $('#resWrap').addEventListener('click', e => {
   if (e.target.id === 'nightReady') { send({ t: 'ready', v: !S.ready[myUid] }); return; }
@@ -2150,10 +2673,12 @@ function satColor(v) { const k = Math.max(0, Math.min(1, (v - 30) / 45)); return
 function tabsFor() {
   const r = role(); const x = [['ozet', 'Özet'], ['butce', 'Bütçe'], ['vaat', 'Vaatler'], ['meclis', 'Meclis'], ['dis', 'Dış politika']];
   if (r === 'cb') x.push(['kabine', 'Kabine']);
-  x.push(['partiler', 'Partiler'], ['il', 'İl'], ['gundem', 'Gündem']);
+  x.push(['partiler', 'Partiler'], ['akis', 'Akış']);
+  if (st.local) x.push(['yerel', 'Belediyeler']);
+  x.push(['il', 'İl'], ['gundem', 'Gündem']);
   return x;
 }
-function gSetTab(x) { gtab = x; document.querySelectorAll('#gTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === x)); gRenderPanel(); }
+function gSetTab(x) { gtab = x; gRender(); }
 $('#gTabs').onclick = e => { const b = e.target.closest('button'); if (b) gSetTab(b.dataset.t); };
 function gRender() {
   const g = st.gov; if (!g) return;
@@ -2165,7 +2690,7 @@ function gRender() {
   $('#gStrip').innerHTML = `<div class="stack">${P.filter(p => r.seats[p.id]).sort((a, b) => (g.parties.includes(b.id) - g.parties.includes(a.id)) || r.seats[b.id] - r.seats[a.id]).map(p => `<i style="width:${r.seats[p.id] / 6}%;background:${p.color};opacity:${g.parties.includes(p.id) ? 1 : .45}"></i>`).join('')}</div><div class="legend"><span>Hükümet <b>${g.parties.map(j => esc(P[j].short)).join(' + ')}</b> · ${gs}/600 ${gs < 301 ? '<span style="color:var(--bad)">(azınlık)</span>' : ''}</span><span>Harita: il memnuniyeti</span></div>`;
   const tabs = tabsFor(); if (!tabs.some(([k]) => k === gtab)) gtab = 'ozet';
   $('#gTabs').innerHTML = tabs.map(([k, l]) => `<button data-t="${k}" class="${k === gtab ? 'on' : ''}">${l}${k === 'meclis' && S.pending.length ? ' •' : ''}</button>`).join('');
-  document.querySelectorAll('#gmap path').forEach(el => { const i = +el.dataset.i; el.style.fill = satColor(g.provSat[i]); el.style.fillOpacity = .85; el.classList.toggle('sel', i === gsel); });
+  document.querySelectorAll('#gmap path').forEach(el => { const i = +el.dataset.i; el.style.fill = gtab === 'yerel' && st.local ? st.parties[st.local.winners[i]].color : satColor(g.provSat[i]); el.style.fillOpacity = .85; el.classList.toggle('sel', i === gsel); });
   // kaydırıcı sürüklenirken paneli yeniden çizme
   if (gtab === 'butce' && document.activeElement && document.activeElement.dataset && document.activeElement.dataset.bs) { $('#bsum').innerHTML = budgetSummary(); return; }
   gRenderPanel();
@@ -2178,7 +2703,8 @@ function kpi(label, key, val, goodDown) {
 }
 function gRenderPanel() {
   const g = st.gov; if (!g) return;
-  const fn = { ozet: gOzet, butce: gButce, vaat: gVaat, meclis: gMeclis, dis: gDis, kabine: gKabine, partiler: gPartiler, il: gIl, gundem: gundemPanel }[gtab] || gOzet;
+  if (gtab === 'akis' && document.activeElement && document.activeElement.id === 'postIn') return;
+  const fn = { ozet: gOzet, butce: gButce, vaat: gVaat, meclis: gMeclis, dis: gDis, kabine: gKabine, partiler: gPartiler, akis: feedPanel, yerel: gYerel, il: gIl, gundem: gundemPanel }[gtab] || gOzet;
   $('#gBody').innerHTML = fn();
 }
 function gOzet() {
@@ -2243,7 +2769,7 @@ function gMeclis() {
   else if (r === 'ortak') acts = `<div class="sec"><h4>Koalisyon ortağı lideri</h4><button class="act" style="width:100%" data-opp="koalisyon-cik"><b>Koalisyondan çekil</b><small>Hükümet çoğunluğu kaybedebilir</small></button></div>`;
   else if (r !== 'cb') acts = `<p class="sub sec">Meclisteki oylarda partin adına genel başkan oy kullanır.</p>`;
   return `<div class="h3">Türkiye Büyük Millet Meclisi</div><div class="sub">Hükümet ${govSeats} · Muhalefet ${oppSeats}</div>${hemicycle(st.result.seats)}
-  ${pendingList()}${acts}
+  ${pendingList()}${constBlock()}${acts}
   <div class="sec"><h4>Son oylamalar</h4>${g.votes.length ? g.votes.slice(0, 10).map(v => `<div class="prom"><div class="t"><b>${esc(v.title)}</b><small>${v.yes} evet · ${v.no} hayır · ${v.abst} çekimser</small></div><span class="st ${v.passed ? 'tamam' : 'iptal'}">${v.passed ? 'Kabul' : 'Ret'}</span></div>`).join('') : '<p class="empty">Henüz oylama yapılmadı.</p>'}</div>`;
 }
 function gDis() {
@@ -2251,7 +2777,7 @@ function gDis() {
   return `<div class="h3">Dış politika</div><div class="sub">${can ? `Bu çeyrek <b style="color:var(--text)">${g.dp} diplomasi puanın</b> var. Anlaşmalar karşı tarafın kabulü ve meclis onayı gerektirir.` : 'Dış politikayı cumhurbaşkanı ve Dışişleri Bakanı yürütür.'}</div>
   <div class="sec">${Gv.COUNTRIES.map(c => { const rel = g.relations[c.id]; const col = rel < 35 ? 'var(--bad)' : rel < 60 ? 'var(--gold)' : 'var(--ok)';
     return `<div class="ctry"><div class="h"><b>${esc(c.n)}</b><span style="color:${col};font-weight:700">${Math.round(rel)}/100</span></div><div class="relbar"><i style="width:${rel}%;background:${col}"></i></div>
-    ${can ? `<div class="bt"><button data-dip="${c.id}:ziyaret" ${g.dp < 1 ? 'disabled' : ''}>Resmi ziyaret · 1</button>${c.deals.map(k => { const has = g.deals.some(x => x.c === c.id && x.k === k); const D = Gv.DEALS[k]; return `<button class="${has ? 'ok' : ''}" data-dip="${c.id}:${k}" ${has || g.dp < D.dp ? 'disabled' : ''}>${has ? '✓ ' : ''}${D.t} · ${D.dp}</button>`; }).join('')}<button data-dip="${c.id}:sert" ${g.dp < 1 ? 'disabled' : ''}>Sert açıklama · 1</button></div>` : (g.deals.filter(x => x.c === c.id).length ? `<p class="sub">${g.deals.filter(x => x.c === c.id).map(x => Gv.DEALS[x.k].t).join(', ')}</p>` : '')}</div>`; }).join('')}</div>`;
+    ${can ? `<div class="bt"><button data-neg="${c.id}" class="ok">💬 Müzakere et</button><button data-dip="${c.id}:ziyaret" ${g.dp < 1 ? 'disabled' : ''}>Resmi ziyaret · 1</button>${c.deals.map(k => { const has = g.deals.some(x => x.c === c.id && x.k === k); const D = Gv.DEALS[k]; return `<button class="${has ? 'ok' : ''}" data-dip="${c.id}:${k}" ${has || g.dp < D.dp ? 'disabled' : ''}>${has ? '✓ ' : ''}${D.t} · ${D.dp}</button>`; }).join('')}<button data-dip="${c.id}:sert" ${g.dp < 1 ? 'disabled' : ''}>Sert açıklama · 1</button></div>` : (g.deals.filter(x => x.c === c.id).length ? `<p class="sub">${g.deals.filter(x => x.c === c.id).map(x => Gv.DEALS[x.k].t).join(', ')}</p>` : '') + (g.talks && g.talks[c.id] && g.talks[c.id].length ? `<div class="bt"><button data-neg="${c.id}">Görüşmeleri gör</button></div>` : '')}</div>`; }).join('')}</div>`;
 }
 function gKabine() {
   const g = st.gov; const P = st.parties[g.president];
@@ -2263,12 +2789,18 @@ function gKabine() {
 }
 function gPartiler() {
   const r = st.result; const g = st.gov;
-  return `<div class="h3">Partiler ve oyuncular</div><div class="sec">${st.parties.slice().sort((a, b) => (r.seats[b.id] || 0) - (r.seats[a.id] || 0)).map(p => partyRow(p, `${r.seats[p.id] || 0}<small class="sub" style="font-size:11px;display:block;text-align:end">${g.parties.includes(p.id) ? 'iktidar' : r.seats[p.id] ? 'muhalefet' : 'meclis dışı'}</small>`)).join('')}</div>${myP() ? `<button class="btn ghost" style="width:100%;margin-top:10px" id="leaveParty">Partiden ayrıl</button>` : ''}`;
+  return `${kurultayBlock()}<div class="h3" style="margin-top:12px">Partiler ve oyuncular</div><div class="sec">${st.parties.slice().sort((a, b) => (r.seats[b.id] || 0) - (r.seats[a.id] || 0)).map(p => partyRow(p, `${r.seats[p.id] || 0}<small class="sub" style="font-size:11px;display:block;text-align:end">${g.parties.includes(p.id) ? 'iktidar' : r.seats[p.id] ? 'muhalefet' : 'meclis dışı'}</small>`)).join('')}</div>${myP() ? `<button class="btn ghost" style="width:100%;margin-top:10px" id="leaveParty">Partiden ayrıl</button>` : ''}`;
+}
+function gYerel() {
+  const L = st.local; if (!L) return '<p class="empty">Yerel seçim henüz yapılmadı.</p>';
+  const order = Object.entries(L.count).sort((a, b) => b[1] - a[1]);
+  return `<div class="h3">Belediyeler</div><div class="sub">${Gv.quarterLabel(L.q)} yerel seçim sonuçları. Harita belediye başkanlarının partisine göre boyandı.</div><div class="sec">${order.map(([j, c]) => `<div class="bar"><span><span class="dot" style="background:${st.parties[j].color}"></span>${esc(st.parties[j].short)}</span><span class="tr"><i style="width:${c / 81 * 100}%;background:${st.parties[j].color}"></i></span><span>${c} il</span></div>`).join('')}</div>`;
 }
 function gIl() {
   const g = st.gov; if (gsel == null) return '<p class="empty">Haritadan bir il seç.</p>';
   const q = st.provs[gsel]; const pr = g.projects.filter(p => p.prov === gsel);
   return `<div class="h3">${esc(q.name)}</div><div class="sub">${E.REGION_LABEL[q.region]} · ${q.seats} milletvekili</div>
+  ${st.local ? `<p class="sub" style="margin-top:6px">Belediye başkanı: <b style="color:${st.parties[st.local.winners[gsel]].color}">${esc(st.parties[st.local.winners[gsel]].short)}</b></p>` : ''}
   <div class="sec"><h4>Hükümetten memnuniyet</h4><div class="meter"><i style="width:${g.provSat[gsel]}%;background:${satColor(g.provSat[gsel])}"></i></div><p class="sub" style="margin-top:6px">${pct(g.provSat[gsel] / 100, 0)} · Türkiye ortalaması ${pct(g.approval / 100, 0)}</p></div>
   <div class="sec"><h4>Bu ildeki vaatler</h4>${pr.length ? '<div class="plist">' + pr.map(p => `<div class="prom"><div class="t"><b>${esc(E.PROMISE_BY_ID[p.id].t)}</b><small><span class="st ${p.status}">${STATUS[p.status]}</span></small></div></div>`).join('') + '</div>' : '<p class="empty">Hükümetin bu ile özel vaadi yok.</p>'}</div>`;
 }
@@ -2293,9 +2825,19 @@ function myPendingVote() {
   const P = myP(); if (!S || !P || P.leader !== myUid || !st.result || !st.result.seats[P.id]) return null;
   return S.pending.find(v => !v.choices[P.id]) || null;
 }
+function myKurultay() { const P = myP(); if (!S || !P || !S.kurultay) return null; const k = S.kurultay[P.id]; return k && !k.cands.includes(myUid) && !k.votes[myUid] ? k : null; }
 function renderVoteBar() {
   const v = myPendingVote(); const bar = $('#voteBar');
+  const k = !v ? myKurultay() : null;
+  if (k) {
+    if (!bar.classList.contains('on') || bar.dataset.k !== '1') window.FX && FX.notify();
+    bar.classList.add('on'); bar.dataset.k = '1';
+    bar.innerHTML = `<div class="sub" style="font-size:11px;letter-spacing:.08em">${esc(myP().short)} KURULTAYI · GENEL BAŞKANLIK SEÇİMİ</div><div class="row">${k.cands.map(c => `<button data-kv="${esc(c)}">${esc(st.users[c] ? st.users[c].name : '?')}</button>`).join('')}</div>`;
+    return;
+  }
+  bar.dataset.k = '';
   if (!v || S.phase !== 'govern') { bar.classList.remove('on'); return; }
+  if (bar.dataset.id !== String(v.id)) window.FX && FX.notify();
   bar.classList.add('on');
   bar.innerHTML = `<div class="sub" style="font-size:11px;letter-spacing:.08em">MECLİS OYLAMASI · GRUBUN ADINA OY VER · <span id="vbT"></span></div><b style="display:block;margin-top:4px">${esc(v.title)}</b><div class="row"><button class="y" data-vote="evet">Evet</button><button class="n" data-vote="hayir">Hayır</button><button data-vote="cekimser">Çekimser</button></div>`;
   bar.dataset.id = v.id; renderVoteBarTimer();
@@ -2331,13 +2873,151 @@ function termEndModal() {
   <button class="btn gold" style="width:100%;margin-top:14px" data-close id="termReady">Hazırım</button>`, { after: () => send({ t: 'ready', v: true }) });
 }
 
+// ================= KÜRSÜ AKIŞI =================
+function timeAgo(at) { const s = Math.max(0, Math.round((now() - at) / 1000)); return s < 60 ? s + ' sn' : s < 3600 ? Math.round(s / 60) + ' dk' : Math.round(s / 3600) + ' sa'; }
+function feedPanel() {
+  const list = (S.feed || []).filter(p => !p.hidden).slice().reverse();
+  return `<div class="h3">Kürsü akışı</div><div class="sub">Kısa açıklamalar paylaş. Beğeniler kampanyada partine rüzgâr, yönetimde hükümete destek ya da baskı olarak yansır.</div>
+  <form id="postForm" class="sec" style="display:flex;gap:8px"><input id="postIn" maxlength="200" placeholder="Bir açıklama yap…" style="flex:1;padding:12px 14px;border-radius:999px;background:rgba(0,0,0,.25);border:1px solid var(--line);outline:none;font-size:16px"><button class="btn primary" style="padding:10px 16px">Paylaş</button></form>
+  <div class="sec">${list.map(p => { const P = p.party != null ? st.parties[p.party] : null; const liked = p.likes.includes(myUid);
+    return `<div class="post"><div class="hd"><span class="dot" style="background:${P ? P.color : '#888'}"></span><b>${esc(p.name)}</b>${P ? `<span class="sub" style="margin:0">${esc(P.short)}</span>` : ''}${p.bot ? '<span class="pill" style="padding:1px 7px;font-size:10px">YZ</span>' : ''}<small>${timeAgo(p.at)}</small></div><p>${esc(p.text)}</p>
+    <div class="ft"><button data-like="${p.id}" class="${liked ? 'on' : ''}">♥ ${p.likes.length}</button>${p.uid && p.uid !== myUid ? `<button data-repf="${p.id}">⚑ Şikâyet</button>` : ''}</div></div>`; }).join('') || '<p class="empty">Akış boş. İlk açıklamayı sen yap!</p>'}</div>`;
+}
+document.addEventListener('submit', e => {
+  if (e.target.id === 'postForm') { e.preventDefault(); const v = $('#postIn').value.trim(); if (v.length >= 3) { send({ t: 'post', text: v }); $('#postIn').value = ''; } }
+  if (e.target.id === 'negForm') { e.preventDefault(); const v = $('#negIn').value.trim(); if (v.length >= 4) { send({ t: 'negotiate', c: e.target.dataset.c, text: v }); $('#negIn').value = ''; } }
+  if (e.target.id === 'debForm') { e.preventDefault(); const sel = document.querySelector('.stance.sel'); if (!sel) { toast('Bir görüş seç', false); return; } send({ t: 'debateAnswer', s: +sel.dataset.s, text: $('#debText').value }); }
+});
+document.addEventListener('click', e => {
+  const l = e.target.closest('[data-like]'); if (l) { send({ t: 'like', id: +l.dataset.like }); return; }
+  const rf = e.target.closest('[data-repf]'); if (rf) { send({ t: 'report', kind: 'feed', id: +rf.dataset.repf }); return; }
+  const k = e.target.closest('[data-kurultay]'); if (k) { send({ t: 'kurultay' }); return; }
+  const kv = e.target.closest('[data-kv]'); if (kv) { send({ t: 'kurultayOy', cand: kv.dataset.kv }); return; }
+  const neg = e.target.closest('[data-neg]'); if (neg) { negotiateModal(neg.dataset.neg); return; }
+  const rs = e.target.closest('[data-refs]'); if (rs) { send({ t: 'refStance', s: rs.dataset.refs }); return; }
+  const an = e.target.closest('[data-anayasa]'); if (an) { send({ t: 'propose', kind: 'anayasa', arg: an.dataset.anayasa }); return; }
+  const stc = e.target.closest('.stance'); if (stc) { document.querySelectorAll('.stance').forEach(x => x.classList.toggle('sel', x === stc)); return; }
+  const dv = e.target.closest('[data-dv]'); if (dv) { send({ t: 'debateVote', side: dv.dataset.dv }); return; }
+  const mm = e.target.closest('[data-mod]'); if (mm) { const [act, uid, min] = mm.dataset.mod.split(':'); send({ t: act, uid, min: +min || undefined }); closeModal(); return; }
+  const sb = e.target.closest('[data-snd]'); if (sb) { window.FX && FX.toggle(); document.querySelectorAll('[data-snd]').forEach(b => b.textContent = window.FX && FX.on ? '🔊' : '🔇'); return; }
+});
+
+// ================= KURULTAY =================
+function kurultayBlock() {
+  const P = myP(); if (!P || P.independent) return '';
+  const k = S.kurultay && S.kurultay[P.id];
+  if (k) {
+    const secs = Math.max(0, Math.ceil((k.deadline - now()) / 1000)); const iCand = k.cands.includes(myUid);
+    return `<div class="sec"><h4>Olağanüstü kurultay · ${secs} sn</h4><div class="plist">${k.cands.map(c => `<div class="prom"><div class="t"><b>${esc(st.users[c] ? st.users[c].name : '?')}${c === P.leader ? ' (genel başkan)' : ''}</b><small>${Object.values(k.votes).filter(v => v === c).length} oyuncu oyu</small></div>${!iCand ? `<button data-kv="${esc(c)}" ${k.votes[myUid] === c ? 'disabled' : ''}>${k.votes[myUid] === c ? 'Oyun' : 'Oy ver'}</button>` : ''}</div>`).join('')}</div>${!iCand && P.leader !== myUid ? '<button class="btn ghost" style="width:100%;margin-top:8px" data-kurultay>Ben de aday olacağım</button>' : ''}<p class="sub" style="margin-top:6px">Oyuncu oyları 3 delege sayılır, 6 parti delegesi de oy kullanır. Eşitlikte genel başkan kalır.</p></div>`;
+  }
+  if (P.leader !== myUid) return `<div class="sec"><h4>Parti içi</h4><button class="btn ghost" style="width:100%" data-kurultay>Kurultay çağır ve genel başkanlığa aday ol</button></div>`;
+  return P.members.length ? `<p class="sub sec">Partinin üyeleri seni kurultayda devirmeye çalışabilir. Onları memnun tut.</p>` : '';
+}
+function kurultayModal(r) {
+  const P = st.parties[r.party];
+  openModal(`<div class="sub">KURULTAY SONUCU · ${esc(P.short)}</div><div class="h3" style="margin-top:4px">${r.changed ? 'Yeni genel başkan: ' + esc(r.names[r.winner]) : esc(r.names[r.winner]) + ' görevde kaldı'}</div>
+  <div class="sec">${Object.entries(r.tally).map(([u, v]) => `<div class="bar"><span>${esc(r.names[u])}</span><span class="tr"><i style="width:${v / Math.max(...Object.values(r.tally)) * 100}%;background:${P.color}"></i></span><span>${v} delege</span></div>`).join('')}</div><button class="btn primary" style="width:100%;margin-top:12px" data-close>Tamam</button>`);
+}
+
+// ================= MÜNAZARA =================
+function renderDebate() {
+  const d = S.debate; if (!d) return;
+  if (screen !== 'debate') { show('debate'); window.FX && FX.whoosh(); }
+  const T = RL.DEBATE_TOPICS[d.topics[Math.min(d.round, d.topics.length - 1)]];
+  const A = st.parties[d.a], B = st.parties[d.b];
+  const mySide = A.leader === myUid ? 'a' : B.leader === myUid ? 'b' : null;
+  const secs = d.deadline ? Math.max(0, Math.ceil((d.deadline - now()) / 1000)) : 0;
+  const side = (P, sd) => `<div class="deb-side glass"><div class="logo" style="background:${P.color}">${esc(P.short)}</div><b>${esc(P.leaderName || P.short)}</b><span class="sub">${esc(P.name)}</span><div class="sub" style="margin-top:6px">${d.results.filter(r => r.winner === sd).length} tur</div></div>`;
+  let body = '';
+  if (d.stage === 'answer') {
+    if (mySide && !d.answers[mySide]) body = `<form id="debForm" class="card glass">${T.s.map((x, i) => `<button type="button" class="stance" data-s="${i}">${esc(x[0])}</button>`).join('')}<textarea id="debText" maxlength="160" placeholder="İstersen kendi cümlenle ekle (en fazla 160 karakter)"></textarea><button class="btn gold" style="width:100%;margin-top:10px">Cevabı ver</button></form>`;
+    else body = `<div class="banner-wait" style="text-align:center">Liderler cevaplarını hazırlıyor… ${secs} sn</div>`;
+  } else if (d.stage === 'vote') {
+    const ans = sd => { const a = d.answers[sd]; return a && a.s >= 0 ? `${esc(T.s[a.s][0])}${a.text ? `<small>"${esc(a.text)}"</small>` : ''}` : '<i>Cevap veremedi.</i>'; };
+    const canVote = !mySide && !d.votes[myUid];
+    body = `<div style="display:grid;gap:10px"><div class="deb-ans"><b style="color:${A.color}">${esc(A.short)}:</b> ${ans('a')}</div><div class="deb-ans"><b style="color:${B.color}">${esc(B.short)}:</b> ${ans('b')}</div></div>
+    ${canVote ? `<p class="sub" style="text-align:center;margin-top:14px">Bu turu kim kazandı? · ${secs} sn</p><div style="display:flex;gap:8px;margin-top:8px"><button class="btn" style="flex:1;background:${A.color};color:#fff" data-dv="a">${esc(A.short)}</button><button class="btn" style="flex:1;background:${B.color};color:#fff" data-dv="b">${esc(B.short)}</button></div>` : `<div class="banner-wait" style="text-align:center;margin-top:12px">${mySide ? 'Seyirciler oy veriyor' : 'Oyun alındı'} · ${secs} sn</div>`}`;
+  }
+  $('#debWrap').innerHTML = `<span class="live"><i></i>CANLI · LİDERLER MÜNAZARASI</span>
+  <div class="deb-top">${side(A, 'a')}<div class="deb-vs">VS</div>${side(B, 'b')}</div>
+  <div class="sub" style="text-align:center;margin-top:16px">Tur ${Math.min(d.round + 1, d.topics.length)}/${d.topics.length} · ${E.ISSUE_LABEL[d.topics[d.round]] || (d.topics[d.round] === 'dis' ? 'Dış politika' : '')}</div>
+  <div class="deb-q">${esc(T.q)}</div>${body}
+  ${d.results.length ? `<div class="sec"><h4>Önceki turlar</h4>${d.results.map(r => `<div class="prom"><div class="t"><b>${esc(RL.DEBATE_TOPICS[r.topic].q)}</b><div class="audience"><i style="width:${r.pA * 100}%;background:${A.color}"></i><i style="width:${(1 - r.pA) * 100}%;background:${B.color}"></i></div><small>Seyirci: ${esc(A.short)} ${pct(r.pA, 0)} · ${esc(B.short)} ${pct(1 - r.pA, 0)}</small></div></div>`).join('')}</div>` : ''}`;
+}
+function debateEndModal(r) {
+  const W = st.parties[r.winner], A = st.parties[r.a], B = st.parties[r.b];
+  openModal(`<div class="sub">MÜNAZARA SONUCU</div><div class="h3" style="margin-top:4px">${esc(W.leaderName || W.short)} kazandı</div><p class="sub" style="margin-top:6px">${esc(A.short)} ${r.wa} - ${r.wb} ${esc(B.short)}. Kazanan parti anketlerde rüzgâr yakaladı.</p><button class="btn primary" style="width:100%;margin-top:14px" data-close>Kampanyaya dön</button>`);
+}
+setInterval(() => { if (S && S.phase === 'debate' && screen === 'debate' && !document.activeElement.matches('textarea')) renderDebate(); }, 1000);
+
+// ================= MÜZAKERE =================
+let openNeg = null;
+function talkHtml(cid) {
+  const g = st.gov; const C = Gv.COUNTRIES.find(c => c.id === cid); const list = (g.talks && g.talks[cid]) || [];
+  const wait = (S.aiWait || []).includes(cid);
+  return list.map(m => m.from === 'tr' ? `<div class="b tr">${esc(m.text)}<small>${esc(m.by || 'Türkiye')}</small></div>` : `<div class="b c">${esc(m.text)}<small>${esc(C.n)} heyeti${m.delta ? ' · ilişki ' + (m.delta > 0 ? '+' : '') + m.delta : ''}</small></div>`).join('') + (wait ? `<div class="b c"><i>${esc(C.n)} heyeti yazıyor…</i></div>` : '') || `<p class="empty">Henüz görüşme yok. Somut bir teklifle başla: ticaret, enerji, yatırım ya da vize.</p>`;
+}
+function negotiateModal(cid) {
+  const C = Gv.COUNTRIES.find(c => c.id === cid); const g = st.gov; openNeg = cid;
+  openModal(`<div class="sub">YAPAY ZEKA DİPLOMASİSİ · her mesaj 1 diplomasi puanı</div><div class="h3" style="margin-top:4px">${esc(C.n)} ile müzakere</div><p class="sub">İlişki ${Math.round(g.relations[cid])}/100 · Kalan puan ${g.dp}</p>
+  <div class="talk sec" id="talkBox">${talkHtml(cid)}</div>
+  ${canDip() ? `<form id="negForm" data-c="${cid}" style="display:flex;gap:8px"><input id="negIn" maxlength="300" placeholder="Teklifini yaz…" style="flex:1;padding:12px 14px;border-radius:999px;background:rgba(0,0,0,.25);border:1px solid var(--line);outline:none;font-size:16px"><button class="btn primary" style="padding:10px 16px" ${g.dp < 1 ? 'disabled' : ''}>Gönder</button></form>` : '<p class="sub">Müzakereyi cumhurbaşkanı ve Dışişleri bakanı yürütür.</p>'}`, { after: () => { openNeg = null; } });
+  const tb = $('#talkBox'); tb.scrollTop = tb.scrollHeight;
+}
+function refreshNeg() { if (openNeg && modalOpen() && $('#talkBox') && st.gov) { const tb = $('#talkBox'); tb.innerHTML = talkHtml(openNeg); tb.scrollTop = tb.scrollHeight; } }
+
+// ================= YEREL SEÇİM & REFERANDUM =================
+function localModal(r) {
+  const P = st.parties; const order = Object.entries(r.count).sort((a, b) => b[1] - a[1]);
+  openModal(`<div class="sub">YEREL SEÇİMLER</div><div class="h3" style="margin-top:4px">Belediye başkanlıkları belli oldu</div>
+  <svg viewBox="0 0 ${MAP.w} ${MAP.h}" style="width:100%;margin-top:10px">${MAP.provs.map((p, i) => `<path d="${p.d}" fill="${P[r.winners[i]].color}" stroke="#0a0c11" stroke-width=".7"/>`).join('')}</svg>
+  <div class="sec">${order.map(([j, c]) => `<div class="bar"><span><span class="dot" style="background:${P[j].color}"></span>${esc(P[j].short)}</span><span class="tr"><i style="width:${c / 81 * 100}%;background:${P[j].color}"></i></span><span>${c} il</span></div>`).join('')}</div>
+  <p class="sub">Belediyeyi kazanan parti o ilde bir sonraki genel seçimde avantajlı olacak.</p><button class="btn primary" style="width:100%;margin-top:12px" data-close>Tamam</button>`);
+}
+function refModal(r) {
+  openModal(`<div class="sub">HALK OYLAMASI</div><div class="h3" style="margin-top:4px">${esc(r.title)}</div><div class="vt"><div><b>${pct(r.yes, 1)}</b><small>Evet</small></div><div><b>${pct(1 - r.yes, 1)}</b><small>Hayır</small></div></div><div class="verdict" style="color:${r.passed ? 'var(--ok)' : 'var(--bad)'}">${r.passed ? 'Kabul edildi' : 'Reddedildi'}</div><button class="btn primary" style="width:100%;margin-top:14px" data-close>Tamam</button>`);
+  window.FX && FX.gavel();
+}
+function constBlock() {
+  const g = st.gov; const r = role(); const P = myP(); let out = '';
+  if (g.referendum) {
+    const ref = g.referendum;
+    out += `<div class="sec"><h4>Referandum · ${Gv.quarterLabel(ref.q)} sonunda</h4><div class="prom done"><div class="t"><b>${esc(ref.title)}</b><small>${Object.entries(ref.stances).map(([j, s]) => `${esc(st.parties[j].short)}: ${s === 'evet' ? 'Evet' : 'Hayır'}`).join(' · ') || 'Partiler tutum belirliyor'}</small></div></div>
+    ${P && P.leader === myUid && st.result.seats[P.id] ? `<div style="display:flex;gap:8px;margin-top:8px"><button class="btn" style="flex:1;background:rgba(47,191,113,.25)" data-refs="evet">Evet kampanyası</button><button class="btn" style="flex:1;background:rgba(229,72,77,.25)" data-refs="hayir">Hayır kampanyası</button></div>` : ''}</div>`;
+  }
+  if (r === 'cb') out += `<div class="sec"><h4>Anayasa değişiklikleri · 400+ doğrudan, 360-399 referandum</h4><div class="plist">${Gv.CONST_REFORMS.map(a => { const done = g.constDone.includes(a.id); const busy = g.referendum || S.pending.some(p => p.kind === 'anayasa'); return `<div class="prom ${done ? 'done' : ''}"><div class="t"><b>${esc(a.t)}</b><small>${esc(a.d)}</small></div><div class="minbtns"><button class="main" data-anayasa="${a.id}" ${done || busy ? 'disabled' : ''}>${done ? 'Yürürlükte' : 'Teklif et'}</button></div></div>`; }).join('')}</div></div>`;
+  return out;
+}
+
+// ================= MODERASYON =================
+function userMenu(uid) {
+  const u = st.users[uid]; if (!u || uid === myUid) return;
+  if (S.owner !== myUid) return;
+  const muted = S.muted && S.muted[uid] > now();
+  openModal(`<div class="h3">${esc(u.name)}</div><p class="sub">Oda sahibi olarak bu oyuncuyu yönetebilirsin.</p><div class="plist sec">
+    ${muted ? `<button class="btn ghost" data-mod="unmute:${esc(uid)}">Susturmayı kaldır</button>` : `<button class="btn ghost" data-mod="mute:${esc(uid)}:10">10 dakika sustur</button><button class="btn ghost" data-mod="mute:${esc(uid)}:60">1 saat sustur</button>`}
+    <button class="btn" style="background:rgba(229,72,77,.3)" data-mod="kick:${esc(uid)}">Odadan at ve engelle</button></div>`);
+}
+function modModal() {
+  const users = Object.values(st.users).filter(u => u.id !== myUid);
+  const reported = chatMsgs.filter(m => m.rep && !m.hidden);
+  openModal(`<div class="h3">Oda yönetimi</div><p class="sub">Oda kodu: <b style="color:var(--gold)">${esc(S.id)}</b></p>
+  ${reported.length ? `<div class="sec"><h4>Şikâyet edilen mesajlar</h4>${reported.map(m => `<div class="prom"><div class="t"><b>${esc(m.name)}</b><small>${esc(m.text)} · ${m.rep} şikâyet</small></div><button data-mod="mute:${esc(m.uid)}:10">Sustur</button></div>`).join('')}</div>` : ''}
+  <div class="sec"><h4>Oyuncular</h4>${users.map(u => `<div class="prom"><div class="t"><b><span class="${S.online[u.id] ? 'on-dot' : 'off-dot'}"></span>${esc(u.name)}</b><small>${u.party != null ? esc(st.parties[u.party].short) : 'partisiz'}${S.muted && S.muted[u.id] > now() ? ' · susturuldu' : ''}</small></div><div class="minbtns"><button data-mod="mute:${esc(u.id)}:10">Sustur</button><button data-mod="kick:${esc(u.id)}" style="color:#ff9fa2">At</button></div></div>`).join('') || '<p class="empty">Odada başka oyuncu yok.</p>'}</div>`);
+}
+$('#modBtn').onclick = () => modModal();
+
 // ================= SOHBET =================
 function renderChat() {
   const P = myP(); const ch = chatCh === 'party' && P ? 'p' + P.id : 'all';
-  $('#chatMsgs').innerHTML = chatMsgs.filter(m => m.ch === ch).slice(-100).map(m => { const p = m.party != null && st ? st.parties[m.party] : null; return `<div class="m"><b style="color:${p ? p.color : 'var(--text)'}">${esc(m.name)}${p ? ' · ' + esc(p.short) : ''}</b>${esc(m.text)} <small>${new Date(m.at - clockOff).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}</small></div>`; }).join('') || '<p class="empty">Henüz mesaj yok. İttifak kurmak için yaz!</p>';
+  $('#chatMsgs').innerHTML = chatMsgs.filter(m => m.ch === ch && !m.hidden).slice(-100).map(m => { const p = m.party != null && st ? st.parties[m.party] : null; return `<div class="m"><b class="nm" data-u="${esc(m.uid)}" style="color:${p ? p.color : 'var(--text)'}">${esc(m.name)}${p ? ' · ' + esc(p.short) : ''}</b>${esc(m.text)} <small>${new Date(m.at - clockOff).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}</small>${m.uid !== myUid ? `<button class="rp" data-repc="${m.id}" title="Şikâyet et">⚑</button>` : ''}</div>`; }).join('') || '<p class="empty">Henüz mesaj yok. İttifak kurmak için yaz!</p>';
   const box = $('#chatMsgs'); box.scrollTop = box.scrollHeight;
   $('#chatBadge').hidden = !chatUnread; $('#chatBadge').textContent = chatUnread > 9 ? '9+' : chatUnread;
 }
+$('#chatMsgs').addEventListener('click', e => {
+  const r = e.target.closest('[data-repc]'); if (r) { send({ t: 'report', kind: 'chat', id: +r.dataset.repc }); return; }
+  const n = e.target.closest('.nm'); if (n && S && S.owner === myUid) userMenu(n.dataset.u);
+});
 $('#chatFab').onclick = () => { chatOpen = !chatOpen; $('#chat').classList.toggle('on', chatOpen); chatUnread = 0; renderChat(); if (chatOpen) setTimeout(() => $('#chatIn').focus(), 50); };
 $('#chatClose').onclick = () => { chatOpen = false; $('#chat').classList.remove('on'); };
 $('#chatSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; chatCh = b.dataset.c; document.querySelectorAll('#chatSeg button').forEach(x => x.classList.toggle('on', x === b)); renderChat(); };
@@ -2346,6 +3026,151 @@ $('#chatForm').onsubmit = e => { e.preventDefault(); const v = $('#chatIn').valu
 window.__kursu = { get S() { return S; }, get st() { return st; }, send };
 boot();
 }
+
+/* KÜRSÜ — ses efektleri (WebAudio, dosyasız) ve Three.js 3D sahneler (sinematik seçim gecesi, 3D meclis). */
+(function () {
+'use strict';
+// ================= SES =================
+const FX = window.FX = {
+  on: (() => { try { return localStorage.getItem('kursu_snd') !== '0'; } catch { return true; } })(),
+  ctx: null,
+  a() { if (!this.on) return null; try { this.ctx = this.ctx || new (window.AudioContext || window.webkitAudioContext)(); if (this.ctx.state === 'suspended') this.ctx.resume(); return this.ctx; } catch { return null; } },
+  tone(f, d, type, v, delay) {
+    const c = this.a(); if (!c) return; const t = c.currentTime + (delay || 0);
+    const o = c.createOscillator(), g = c.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f, t);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v || 0.08, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + d + 0.05);
+  },
+  noise(d, v, f) {
+    const c = this.a(); if (!c) return; const n = Math.floor(c.sampleRate * d), b = c.createBuffer(1, n, c.sampleRate), x = b.getChannelData(0);
+    for (let i = 0; i < n; i++) x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+    const s = c.createBufferSource(); s.buffer = b; const fl = c.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = f || 800;
+    const g = c.createGain(); g.gain.value = v || 0.15; s.connect(fl); fl.connect(g); g.connect(c.destination); s.start();
+  },
+  tick() { this.tone(1700 + Math.random() * 300, 0.035, 'square', 0.02); },
+  gavel() { this.noise(0.16, 0.5, 450); this.tone(105, 0.25, 'sine', 0.18); setTimeout(() => { this.noise(0.14, 0.4, 450); this.tone(95, 0.22, 'sine', 0.14); }, 230); },
+  chime() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone(f, 0.55, 'sine', 0.055, i * 0.09)); },
+  notify() { this.tone(880, 0.12, 'sine', 0.06); this.tone(1320, 0.16, 'sine', 0.05, 0.1); },
+  whoosh() { this.noise(0.7, 0.1, 1400); },
+  toggle() { this.on = !this.on; try { localStorage.setItem('kursu_snd', this.on ? '1' : '0'); } catch {} if (this.on) this.chime(); },
+};
+document.addEventListener('pointerdown', () => FX.a(), { once: true });
+document.querySelectorAll('[data-snd]').forEach(b => { b.textContent = FX.on ? '🔊' : '🔇'; });
+
+// ================= 3D =================
+let threeP = null;
+function loadThree() {
+  if (window.THREE) return Promise.resolve(window.THREE);
+  if (threeP) return threeP;
+  threeP = new Promise(res => {
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+    s.onload = () => res(window.THREE || null); s.onerror = () => res(null);
+    document.head.appendChild(s); setTimeout(() => res(window.THREE || null), 9000);
+  });
+  return threeP;
+}
+function hasWebGL() { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl') || c.getContext('experimental-webgl')); } catch { return false; } }
+const REDUCE = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+function shapesFrom(T, d, W, H) {
+  const out = [];
+  for (const m of d.matchAll(/M([^MZ]+)Z/g)) {
+    const pts = m[1].split('L').map(p => p.split(',').map(Number)).filter(p => p.length === 2 && isFinite(p[0]));
+    if (pts.length < 3) continue;
+    out.push(new T.Shape(pts.map(([x, y]) => new T.Vector2(x - W / 2, H / 2 - y))));
+  }
+  return out;
+}
+function makeRenderer(T, el) {
+  const w = el.clientWidth || 600, h = el.clientHeight || 300;
+  const r = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
+  r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); r.setSize(w, h, false);
+  return r;
+}
+
+const FX3D = window.FX3D = {
+  // Sinematik seçim gecesi: il il yükselen 3D Türkiye haritası
+  async night(el, MAP) {
+    if (!hasWebGL()) return null;
+    const T = await loadThree(); if (!T) return null;
+    el.hidden = false; el.innerHTML = '';
+    const renderer = makeRenderer(T, el); el.appendChild(renderer.domElement);
+    const scene = new T.Scene();
+    const camera = new T.PerspectiveCamera(36, (el.clientWidth || 600) / (el.clientHeight || 300), 1, 6000);
+    scene.add(new T.AmbientLight(0xffffff, 0.55));
+    const sun = new T.DirectionalLight(0xfff1d6, 0.95); sun.position.set(-300, -500, 900); scene.add(sun);
+    const rim = new T.DirectionalLight(0x5b8cff, 0.35); rim.position.set(500, 600, 300); scene.add(rim);
+    const group = new T.Group(); scene.add(group);
+    const meshes = MAP.provs.map(p => {
+      const geo = new T.ExtrudeGeometry(shapesFrom(T, p.d, MAP.w, MAP.h), { depth: 4, bevelEnabled: false });
+      const mat = new T.MeshStandardMaterial({ color: 0x262b37, roughness: 0.55, metalness: 0.15 });
+      const m = new T.Mesh(geo, mat); group.add(m);
+      return { m, target: 1, cur: 1 };
+    });
+    const t0 = performance.now(); let alive = true;
+    const loop = () => {
+      if (!alive) return;
+      const t = (performance.now() - t0) / 1000;
+      const k = REDUCE ? 1 : Math.min(1, t / 4);
+      camera.position.set(REDUCE ? 0 : Math.sin(t * 0.12) * 120, -900 + 360 * k, 1150 - 200 * k);
+      camera.lookAt(0, 10, 0);
+      for (const o of meshes) { o.cur += (o.target - o.cur) * 0.07; o.m.scale.z = o.cur; }
+      renderer.render(scene, camera);
+      requestAnimationFrame(loop);
+    };
+    loop();
+    const ro = new ResizeObserver(() => { const w = el.clientWidth, h = el.clientHeight; if (w && h) { renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); } });
+    ro.observe(el);
+    return {
+      set(i, color, share) { const o = meshes[i]; if (!o) return; o.m.material.color.set(color); o.target = 2 + Math.max(0, share) * 16; },
+      dispose() { alive = false; ro.disconnect(); meshes.forEach(o => { o.m.geometry.dispose(); o.m.material.dispose(); }); renderer.dispose(); el.innerHTML = ''; el.hidden = true; },
+    };
+  },
+
+  // 3D meclis: 600 sandalye, yavaşça dönen kamera
+  hemiState: null,
+  async hemi(slot, data, key) {
+    if (!slot || !hasWebGL()) return false;
+    const T = await loadThree(); if (!T || !slot.isConnected) return false;
+    let s = this.hemiState;
+    if (s && s.key === key) { slot.appendChild(s.renderer.domElement); s.el = slot; s.resize(); return true; }
+    if (s) s.dispose();
+    const renderer = makeRenderer(T, slot); slot.appendChild(renderer.domElement);
+    const scene = new T.Scene();
+    const camera = new T.PerspectiveCamera(34, (slot.clientWidth || 400) / (slot.clientHeight || 210), 0.1, 100);
+    scene.add(new T.AmbientLight(0xffffff, 0.6));
+    const dl = new T.DirectionalLight(0xffffff, 0.8); dl.position.set(2, 6, 5); scene.add(dl);
+    const geo = new T.CylinderGeometry(0.075, 0.075, 0.07, 10);
+    const mat = new T.MeshStandardMaterial({ roughness: 0.45, metalness: 0.1 });
+    const inst = new T.InstancedMesh(geo, mat, data.pts.length);
+    const m4 = new T.Matrix4(), col = new T.Color();
+    data.pts.forEach((p, i) => {
+      const row = p.row || 0;
+      m4.makeTranslation(p.x * 4, row * 0.09 + 0.05, -p.y * 4 + 2);
+      inst.setMatrixAt(i, m4);
+      col.set(data.cols[i] || '#2a2f3b'); inst.setColorAt(i, col);
+    });
+    inst.instanceMatrix.needsUpdate = true; if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+    scene.add(inst);
+    const t0 = performance.now();
+    const st = { key, renderer, el: slot, alive: true };
+    st.resize = () => { const w = st.el.clientWidth, h = st.el.clientHeight; if (w && h) { renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); } };
+    const loop = () => {
+      if (!st.alive) return;
+      if (st.el.isConnected) {
+        const t = (performance.now() - t0) / 1000;
+        const a = REDUCE ? 0 : Math.sin(t * 0.25) * 0.35;
+        camera.position.set(Math.sin(a) * 6.4, 3.1, 2.4 + Math.cos(a) * 6.4); camera.lookAt(0, 0.1, 0.4);
+        renderer.render(scene, camera);
+      }
+      requestAnimationFrame(loop);
+    };
+    st.dispose = () => { st.alive = false; geo.dispose(); mat.dispose(); renderer.dispose(); };
+    this.hemiState = st; st.resize(); loop();
+    return true;
+  },
+};
+})();
 </script>
 </body>
 </html>

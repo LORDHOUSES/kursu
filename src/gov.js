@@ -42,16 +42,21 @@ const REFORMS = [
   { id: 'r6', t: 'Kamu tasarruf paketi', d: 'Harcamalar kısılır, bütçe açığı düşer.', lean: 0.5, pop: -0.4, fx: { spendCut: 0.8, appr: -3 } },
 ];
 
+const CONST_REFORMS = [
+  { id: 'a1', t: 'Seçim barajını %3\'e indiren anayasa değişikliği', d: 'Küçük partilerin meclise girmesi kolaylaşır.', fx: { threshold: 0.03 } },
+  { id: 'a2', t: 'Yerel yönetimlere özerklik veren anayasa değişikliği', d: 'İllerde hükümet memnuniyeti artar, merkezin yükü azalır.', fx: { provSat: 6, conf: 2 } },
+  { id: 'a3', t: 'Yargı bağımsızlığını güçlendiren anayasa değişikliği', d: 'Piyasa güveni ve AB ilişkileri iyileşir.', fx: { conf: 8, rel: { AB: 12, ABD: 5 } } },
+];
 const COUNTRIES = [
-  { id: 'AB',  n: 'Avrupa Birliği', rel: 50, deals: ['ticaret', 'vize'] },
-  { id: 'ABD', n: 'ABD',            rel: 48, deals: ['ticaret', 'yatirim'] },
-  { id: 'RUS', n: 'Rusya',          rel: 55, deals: ['enerji', 'ticaret'] },
-  { id: 'CIN', n: 'Çin',            rel: 52, deals: ['yatirim', 'ticaret'] },
-  { id: 'KRF', n: 'Körfez ülkeleri', rel: 58, deals: ['yatirim', 'enerji'] },
-  { id: 'AZE', n: 'Azerbaycan',     rel: 85, deals: ['enerji', 'ticaret'] },
-  { id: 'YUN', n: 'Yunanistan',     rel: 38, deals: ['ticaret'] },
-  { id: 'IRN', n: 'İran',           rel: 46, deals: ['enerji', 'ticaret'] },
-  { id: 'IRK', n: 'Irak',           rel: 54, deals: ['ticaret', 'enerji'] },
+  { id: 'AB',  n: 'Avrupa Birliği', rel: 50, deals: ['ticaret', 'vize'], wants: 'hukuk reformları, düzensiz göçün kontrolü, gümrük birliğinin güncellenmesi', voice: 'kurallara bağlı, temkinli ve bürokratik' },
+  { id: 'ABD', n: 'ABD',            rel: 48, deals: ['ticaret', 'yatirim'], wants: 'güvenlik iş birliği, savunma alımları, bölgesel istikrar', voice: 'doğrudan, pazarlıkçı ve güvenlik odaklı' },
+  { id: 'RUS', n: 'Rusya',          rel: 55, deals: ['enerji', 'ticaret'], wants: 'doğalgaz satışı, turizm, yaptırımlara katılmama', voice: 'soğukkanlı, çıkarcı ve sert' },
+  { id: 'CIN', n: 'Çin',            rel: 52, deals: ['yatirim', 'ticaret'], wants: 'altyapı ihaleleri, Orta Koridor ticaret yolu, pazar erişimi', voice: 'sabırlı, uzun vadeli ve resmi' },
+  { id: 'KRF', n: 'Körfez ülkeleri', rel: 58, deals: ['yatirim', 'enerji'], wants: 'yatırım getirisi, savunma sanayii iş birliği, bölgesel nüfuz', voice: 'cömert ama karşılık bekleyen, nazik' },
+  { id: 'AZE', n: 'Azerbaycan',     rel: 85, deals: ['enerji', 'ticaret'], wants: 'kardeşlik ilişkileri, enerji hatları, ulaşım koridorları', voice: 'sıcak, samimi ve dostane' },
+  { id: 'YUN', n: 'Yunanistan',     rel: 38, deals: ['ticaret'], wants: 'Ege ve Doğu Akdeniz meselelerinde gerginliğin azalması, turizm', voice: 'mesafeli, şüpheci ama diyaloğa açık' },
+  { id: 'IRN', n: 'İran',           rel: 46, deals: ['enerji', 'ticaret'], wants: 'yaptırımlara rağmen ticaret, doğalgaz satışı, sınır güvenliği', voice: 'temkinli, ideolojik ve pazarlıkçı' },
+  { id: 'IRK', n: 'Irak',           rel: 54, deals: ['ticaret', 'enerji'], wants: 'su paylaşımı, Kalkınma Yolu projesi, petrol ihracatı', voice: 'pragmatik ve iş odaklı' },
 ];
 const DEALS = {
   ticaret: { t: 'Ticaret anlaşması', need: 55, dp: 2, fx: { growth: 0.25 } },
@@ -112,6 +117,7 @@ function start(st, govParties) {
     votes: [], reports: [], lastReport: null,
     crisis: null, early: false, ended: false,
     lawsThisQ: 0, label: quarterLabel(1),
+    presUid: st.parties[r.president].leader || null, talks: {}, referendum: null, constDone: [], localDone: false,
   };
   const g = st.gov;
   // botun cumhurbaşkanı ise bakanları kendisi seçer
@@ -192,9 +198,9 @@ function vote(st, bill, choices) {
       if (bill.kind === 'gensoru' || bill.kind === 'erken') {
         s = inGov ? -2 + (g.approval < 30 && p.id !== g.president ? 1.6 : 0) : 0.8 + (50 - g.approval) * 0.04;
       } else if (inGov) {
-        s = 2.4 - Math.max(0, -(bill.lean || 0) * p.econ) * 2 - (p.id !== g.president && g.approval < 35 ? 1.2 : 0);
+        s = 2.4 - (bill.kind === 'anayasa' ? 0.6 : 0) - Math.max(0, -(bill.lean || 0) * p.econ) * 2 - (p.id !== g.president && g.approval < 35 ? 1.2 : 0);
       } else {
-        s = -1.2 + (bill.pop || 0) * 1.4 - Math.abs((bill.lean || 0) - p.econ) * 0.8 + (bill.kind === 'deal' ? 1 : 0) - (bill.kind === 'budget' ? 1.5 : 0);
+        s = -1.2 - (bill.kind === 'anayasa' ? 0.6 : 0) + (bill.pop || 0) * 1.4 - Math.abs((bill.lean || 0) - p.econ) * 0.8 + (bill.kind === 'deal' ? 1 : 0) - (bill.kind === 'budget' ? 1.5 : 0);
       }
       const pr = 1 / (1 + Math.exp(-s));
       choice = R(st) < pr ? 'evet' : (R(st) < 0.2 ? 'cekimser' : 'hayir');
@@ -206,7 +212,7 @@ function vote(st, bill, choices) {
     add(choice, main); add(choice === 'evet' ? 'hayir' : 'evet', rebels);
     rows.push({ party: p.id, choice, seats, rebels });
   });
-  const need = bill.kind === 'erken' ? 360 : bill.kind === 'gensoru' ? 301 : 0;
+  const need = bill.kind === 'erken' || bill.kind === 'anayasa' ? 360 : bill.kind === 'gensoru' ? 301 : 0;
   const passed = need ? yes >= need : yes > no;
   const v = { title: bill.title, kind: bill.kind, yes, no, abst, passed, rows, q: g.q, need };
   g.votes.unshift(v); if (g.votes.length > 30) g.votes.pop();
@@ -249,6 +255,8 @@ function applyFx(st, fx, sign) {
   if (fx.revenue) g.mods.revenue += fx.revenue * sign;
   if (fx.spendCut) g.mods.spendCut += fx.spendCut * sign;
   if (fx.oneOff) g.mods.oneOff += fx.oneOff;
+  if (fx.threshold) st.threshold = fx.threshold;
+  if (fx.provSat) g.provSat = g.provSat.map(v => clamp(v + fx.provSat, 2, 98));
   if (fx.rel) for (const k in fx.rel) g.relations[k] = clamp(g.relations[k] + fx.rel[k], 0, 100);
 }
 function proposeReform(st, id, choices) {
@@ -458,6 +466,10 @@ function endQuarter(st) {
     news(st, `${g.lastReport.year} yıl sonu raporu`, `Enflasyon %${a.infl.toFixed(1)} → %${b.infl.toFixed(1)}, işsizlik %${b.unemp.toFixed(1)}, büyüme %${b.growth.toFixed(1)}. ${kept}/${g.projects.length} vaat tutuldu.`, 'poll');
   } else g.lastReport = null;
 
+  // yerel seçimler (dönem ortası) ve referandum
+  g.lastLocal = null; g.lastRefRes = null;
+  if (!g.localDone && g.maxQ >= 8 && g.q === Math.floor(g.maxQ / 2)) g.lastLocal = runLocalElections(st);
+  if (g.referendum && g.referendum.q === g.q) g.lastRefRes = resolveReferendum(st);
   // çeyrek ilerle
   g.q++; g.lawsThisQ = 0; g.label = quarterLabel(Math.min(g.q, g.maxQ));
   g.dp = 2 + Math.round((g.ministers.disisleri ? g.ministers.disisleri.comp : 0.5) * 2);
@@ -467,6 +479,103 @@ function endQuarter(st) {
   if (g.q > g.maxQ) g.ended = true;
   if (g.ended) return { ended: true };
   return { ended: false };
+}
+// ---------- anayasa ve referandum ----------
+function proposeConstitution(st, id, choices) {
+  const g = st.gov, a = CONST_REFORMS.find(x => x.id === id);
+  if (!a || g.constDone.includes(id) || g.referendum) return null;
+  const v = vote(st, { kind: 'anayasa', title: a.t, lean: 0, pop: 0.2 }, choices);
+  if (v.yes >= 400) { g.constDone.push(id); applyFx(st, a.fx); v.note = '400 ve üzeri oyla doğrudan kabul edildi.'; news(st, 'Anayasa değişikliği doğrudan kabul edildi', a.t, 'boost'); }
+  else if (v.yes >= 360) {
+    g.referendum = { id, title: a.t, q: g.q + 1, stances: {} };
+    for (const p of st.parties) if (st.result.seats[p.id] > 0 && !p.human) g.referendum.stances[p.id] = g.parties.includes(p.id) ? 'evet' : (g.approval > 52 && R(st) < 0.5 ? 'evet' : 'hayir');
+    v.note = '360-399 arası oy: halk oylamasına gidiyor.'; v.passed = true;
+    news(st, 'Türkiye referanduma gidiyor', `${a.t} gelecek çeyrek sonunda halkın oyuna sunulacak.`, 'event');
+  } else v.note = '360 oyun altında kaldı, teklif düştü.';
+  return v;
+}
+function setRefStance(st, pid, s) { const g = st.gov; if (!g || !g.referendum || !st.result.seats[pid]) return false; g.referendum.stances[pid] = s === 'evet' ? 'evet' : 'hayir'; return true; }
+function resolveReferendum(st) {
+  const g = st.gov, ref = g.referendum; if (!ref) return null;
+  const sh = st.polls ? st.polls.shown : st.parties.map(() => 1 / st.parties.length);
+  let yes = 0.5 + (g.approval - 50) * 0.004 + G(st) * 0.03;
+  for (const p of st.parties) { const s = ref.stances[p.id]; if (s) yes += (s === 'evet' ? 1 : -1) * (st.result.natShare[p.id] || sh[p.id] || 0) * 0.3; }
+  yes = clamp(yes, 0.2, 0.8);
+  const passed = yes > 0.5; const a = CONST_REFORMS.find(x => x.id === ref.id);
+  if (passed) { g.constDone.push(ref.id); applyFx(st, a.fx); }
+  g.approval += (g.parties.some(j => ref.stances[j] === 'evet') ? (passed ? 3 : -4) : 0);
+  const res = { title: ref.title, yes, passed, stances: ref.stances };
+  news(st, `Referandum sonucu: %${(yes * 100).toFixed(1)} evet`, passed ? `${ref.title} kabul edildi.` : `${ref.title} reddedildi.`, passed ? 'boost' : 'scandal');
+  g.referendum = null; g.lastRef = res;
+  return res;
+}
+// ---------- yerel seçimler ----------
+function runLocalElections(st) {
+  const g = st.gov; const n = st.provs.length;
+  const noiseBase = st.parties.map(p => (g.parties.includes(p.id) ? (g.approval - 50) * 0.025 : 0));
+  const winners = [], shares = [];
+  for (let i = 0; i < n; i++) {
+    const noise = st.parties.map((p, j) => noiseBase[j] + (g.parties.includes(j) ? (g.provSat[i] - g.approval) * 0.02 : 0) + G(st) * 0.12);
+    const s = E.sharesFor(st, i, null, noise);
+    const w = s.indexOf(Math.max(...s)); winners.push(w); shares.push(Math.round(s[w] * 1000) / 1000);
+  }
+  const count = {}; winners.forEach(w => count[w] = (count[w] || 0) + 1);
+  for (const p of st.parties) { if (!p.provBonus) p.provBonus = new Array(n).fill(0); }
+  winners.forEach((w, i) => { st.parties[w].provBonus[i] += 0.12; });
+  const big = ['İstanbul', 'Ankara', 'İzmir', 'Bursa', 'Antalya'].map(k => st.provs.findIndex(p => p.key === k || p.name === k)).filter(i => i >= 0);
+  const govBig = big.filter(i => g.parties.includes(winners[i])).length;
+  g.approval += govBig >= 3 ? 2 : -2;
+  const order = Object.entries(count).sort((a, b) => b[1] - a[1]);
+  g.localDone = true;
+  st.local = { q: g.q, winners, shares, count };
+  news(st, `Yerel seçimler: ${order.map(([j, c]) => st.parties[j].short + ' ' + c + ' il').slice(0, 4).join(', ')}`, `Büyükşehirlerin ${govBig}/${big.length} tanesini hükümet partileri kazandı.`, 'event');
+  return st.local;
+}
+// ---------- yapay zeka diplomasisi ----------
+function negotiationPrompt(st, cid, text) {
+  const g = st.gov, c = COUNTRIES.find(x => x.id === cid); if (!c) return null;
+  const e = g.econ; const rel = Math.round(g.relations[cid]);
+  const have = g.deals.filter(d => d.c === cid).map(d => DEALS[d.k].t).join(', ') || 'yok';
+  const avail = c.deals.filter(k => !g.deals.some(d => d.c === cid && d.k === k)).map(k => `${k} (${DEALS[k].t}, gereken ilişki ${DEALS[k].need})`).join('; ') || 'yok';
+  const system = `Sen bir strateji oyununda ${c.n} hükümetinin müzakere heyetisin ve Türkiye'nin temsilcisiyle konuşuyorsun. Üslubun: ${c.voice}. Çıkarların: ${c.wants}.
+Türkiye ile ilişki puanı: ${rel}/100. Mevcut anlaşmalar: ${have}. Masadaki olası anlaşmalar: ${avail}.
+Türkiye'nin durumu: enflasyon %${e.infl.toFixed(0)}, büyüme %${e.growth.toFixed(1)}, kur ${e.fx.toFixed(0)} TL, piyasa güveni ${e.conf.toFixed(0)}/100.
+Kurallar: Gerçek kişilerin adını kullanma, kendini sadece "${c.n} heyeti" olarak tanıt. Kendi çıkarını koru, ilişki puanı düşükse kolay ikna olma, karşılık iste. Hakaret ya da oyun dışı taleplere nazikçe ama kısa cevap ver ve ilişkiyi düşür. Sadece listedeki anlaşmaları kabul edebilirsin.
+Cevabını SADECE şu JSON biçiminde ver, başka hiçbir şey yazma:
+{"reply":"en fazla 3 cümlelik Türkçe cevabın","decision":"accept|reject|counter|talk","deal":"ticaret|enerji|yatirim|vize|null","relation_change":-8 ile 8 arası tam sayı}`;
+  const hist = (g.talks[cid] || []).slice(-6).map(m => ({ role: m.from === 'tr' ? 'user' : 'assistant', content: m.from === 'tr' ? m.text : JSON.stringify({ reply: m.text }) }));
+  return { messages: [{ role: 'system', content: system }, ...hist, { role: 'user', content: text }] };
+}
+function parseNegotiation(raw) {
+  if (raw && typeof raw === 'object' && raw.reply) return raw;
+  const s = String(raw || ''); const m = s.match(/\{[\s\S]*\}/);
+  try { const j = JSON.parse(m ? m[0] : s); if (j && j.reply) return j; } catch {}
+  return s.trim() ? { reply: s.trim().slice(0, 400), decision: 'talk', deal: null, relation_change: 0 } : null;
+}
+function fallbackNegotiation(st, cid, text) {
+  const g = st.gov, c = COUNTRIES.find(x => x.id === cid), rel = g.relations[cid];
+  const t = String(text).toLocaleLowerCase('tr-TR');
+  const want = c.deals.find(k => ({ ticaret: /ticaret|gümrük|ihracat|serbest/, enerji: /enerji|gaz|petrol|elektrik|boru/, yatirim: /yatırım|fon|sermaye|altyapı/, vize: /vize|seyahat|pasaport/ })[k].test(t));
+  const rude = /aptal|salak|tehdit|savaş|yok edece/.test(t);
+  if (rude) return { reply: `${c.n} heyeti bu üslubu kabul edilemez buluyor. Görüşmeye ara veriyoruz.`, decision: 'reject', deal: null, relation_change: -6 };
+  if (!want) return { reply: `${c.n} heyeti olarak iyi niyetinizi not ettik. Somut bir teklifiniz varsa (ticaret, enerji, yatırım) masaya koyun.`, decision: 'talk', deal: null, relation_change: 2 };
+  const has = g.deals.some(d => d.c === cid && d.k === want);
+  if (has) return { reply: `Bu konuda zaten bir anlaşmamız var. Başka bir alanda iş birliği konuşabiliriz.`, decision: 'talk', deal: null, relation_change: 1 };
+  const need = DEALS[want].need;
+  if (rel >= need) return { reply: `${DEALS[want].t} teklifinizi olumlu karşılıyoruz. Meclisiniz onaylarsa imzaya hazırız.`, decision: 'accept', deal: want, relation_change: 3 };
+  if (rel >= need - 12) return { reply: `Teklif ilginç ama karşılığında daha fazlasını bekliyoruz: ${c.wants.split(',')[0]}. Bir adım atarsanız tekrar konuşalım.`, decision: 'counter', deal: null, relation_change: 2 };
+  return { reply: `İlişkilerimiz bu seviyede bir anlaşma için henüz yeterli değil. Önce güven inşa etmeliyiz.`, decision: 'reject', deal: null, relation_change: 0 };
+}
+function applyNegotiation(st, cid, res) {
+  const g = st.gov, c = COUNTRIES.find(x => x.id === cid);
+  const delta = clamp(Math.round(+res.relation_change || 0), -8, 8);
+  g.relations[cid] = clamp(g.relations[cid] + delta, 0, 100);
+  const reply = String(res.reply || '').replace(/[<>]/g, '').slice(0, 500);
+  (g.talks[cid] = g.talks[cid] || []).push({ from: cid, text: reply, delta });
+  if (g.talks[cid].length > 14) g.talks[cid].splice(0, g.talks[cid].length - 14);
+  let deal = null;
+  if (res.decision === 'accept' && res.deal && c.deals.includes(res.deal) && !g.deals.some(d => d.c === cid && d.k === res.deal) && g.relations[cid] >= DEALS[res.deal].need - 15) deal = res.deal;
+  return { reply, delta, deal };
 }
 function avgRel(g) { const v = Object.values(g.relations); return v.reduce((a, b) => a + b, 0) / v.length; }
 
@@ -487,7 +596,7 @@ function closeTerm(st) {
   E.newCampaign(st, g.early ? 6 : 8);
 }
 
-const API = { TERM_QUARTERS, SPEND, TAXES, REFORMS, COUNTRIES, DEALS, quarterLabel, formGovernment, start, appointMinister, replaceMinister,
+const API = { TERM_QUARTERS, SPEND, TAXES, REFORMS, CONST_REFORMS, COUNTRIES, DEALS, proposeConstitution, setRefStance, resolveReferendum, runLocalElections, negotiationPrompt, parseNegotiation, fallbackNegotiation, applyNegotiation, quarterLabel, formGovernment, start, appointMinister, replaceMinister,
   setBudget, computeDeficit, proposePromiseLaw, dealRatify, autoMinisters, playerCands, startLocal, cancelProject, proposeReform, proposeBudget, diplomacy, oppositionMove,
   earlyElectionByPresident, endQuarter, closeTerm, isGov, seatsOf };
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.Gov = API;
