@@ -156,22 +156,23 @@ function addUser(st, uid, name) {
   else st.users[uid].name = name;
   return st.users[uid];
 }
-function usedColors(st) { return new Set(st.parties.map(p => p.color)); }
+function usedColors(st) { return new Set(st.parties.filter(alive).map(p => p.color)); }
 function freeColor(st) { const u = usedColors(st); return PARTY_COLORS.find(c => !u.has(c)) || '#9aa1b2'; }
 function cleanText(s, n) { return String(s || '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, n); }
 
 function foundParty(st, uid, def) {
   const u = st.users[uid]; if (!u) return { ok: false, msg: 'Kullanıcı yok.' };
   if (u.party != null) return { ok: false, msg: 'Önce mevcut partinden ayrıl.' };
-  if (st.parties.length >= MAX_PARTIES) return { ok: false, msg: 'Bu odada parti sınırına ulaşıldı.' };
+  if (st.parties.filter(alive).length >= MAX_PARTIES) return { ok: false, msg: 'Bu odada parti sınırına ulaşıldı.' };
+  if (st.parties.length >= 40) return { ok: false, msg: 'Bu odada çok fazla parti kurulup kapandı.' };
   const name = cleanText(def.name, 40), short = cleanText(def.short, 4).toLocaleUpperCase('tr-TR');
   if (name.length < 3 || short.length < 2) return { ok: false, msg: 'Parti adı ve kısaltması gerekli.' };
   if (Mod.hasBad(name) || Mod.hasBad(short)) return { ok: false, msg: 'Parti adında uygunsuz ifade var.' };
-  if (st.parties.some(p => p.short === short || p.name.toLocaleLowerCase('tr-TR') === name.toLocaleLowerCase('tr-TR'))) return { ok: false, msg: 'Bu isim ya da kısaltma alınmış.' };
+  if (st.parties.some(p => alive(p) && (p.short === short || p.name.toLocaleLowerCase('tr-TR') === name.toLocaleLowerCase('tr-TR')))) return { ok: false, msg: 'Bu isim ya da kısaltma alınmış.' };
   const color = def.color && !usedColors(st).has(def.color) && /^#[0-9a-f]{6}$/i.test(def.color) ? def.color : freeColor(st);
   const late = st.phase === 'campaign' ? Math.max(0, st.week - 1) * 0.02 : 0;
   const p = makeParty(st, { name, short, color, leaderName: u.name, econ: +def.econ || 0, soc: +def.soc || 0, charisma: 0.55, base: 0.25 }, { recog: 0.7 - late });
-  p.leader = uid; p.human = true; u.party = p.id;
+  p.leader = uid; p.human = true; p.userFounded = true; u.party = p.id;
   addNews(st, `Yeni parti: ${name}`, `${u.name} liderliğinde ${short} kuruldu. ${E_ideologyLabel(p.econ, p.soc)}.`, 'boost');
   if (st.polls) updatePolls(st, true);
   return { ok: true, party: p.id };
@@ -179,18 +180,18 @@ function foundParty(st, uid, def) {
 function foundIndependent(st, uid, def) {
   const u = st.users[uid]; if (!u) return { ok: false, msg: 'Kullanıcı yok.' };
   if (u.party != null) return { ok: false, msg: 'Önce mevcut partinden ayrıl.' };
-  if (st.parties.length >= MAX_PARTIES) return { ok: false, msg: 'Bu odada aday sınırına ulaşıldı.' };
+  if (st.parties.filter(alive).length >= MAX_PARTIES || st.parties.length >= 40) return { ok: false, msg: 'Bu odada aday sınırına ulaşıldı.' };
   const prov = +def.prov; if (!(prov >= 0 && prov < st.provs.length)) return { ok: false, msg: 'Bir il seçmelisin.' };
-  if (st.parties.some(p => p.independent && p.homeProv === prov)) return { ok: false, msg: 'Bu ilde zaten bir bağımsız aday var.' };
+  if (st.parties.some(p => alive(p) && p.independent && p.homeProv === prov)) return { ok: false, msg: 'Bu ilde zaten bir bağımsız aday var.' };
   const p = makeParty(st, { name: `${u.name} (Bağımsız)`, short: 'BĞM', color: freeColor(st), leaderName: u.name, econ: +def.econ || 0, soc: +def.soc || 0, charisma: 0.6, base: 0.55 }, { independent: true, homeProv: prov, recog: 0.6 });
-  p.leader = uid; p.human = true; u.party = p.id;
+  p.leader = uid; p.human = true; p.userFounded = true; u.party = p.id;
   addNews(st, `${st.provs[prov].name}'de bağımsız aday`, `${u.name}, ${st.provs[prov].name}'den bağımsız milletvekili adayı oldu.`, 'info');
   if (st.polls) updatePolls(st, true);
   return { ok: true, party: p.id };
 }
 function joinParty(st, uid, pid) {
   const u = st.users[uid]; const p = st.parties[pid];
-  if (!u || !p) return { ok: false, msg: 'Parti bulunamadı.' };
+  if (!u || !p || p.dissolved) return { ok: false, msg: 'Parti bulunamadı.' };
   if (u.party != null) return { ok: false, msg: 'Önce mevcut partinden ayrıl.' };
   if (p.independent) return { ok: false, msg: 'Bağımsız adaya üye olunamaz.' };
   if (!p.leader) { p.leader = uid; p.human = true; p.leaderName = u.name; addNews(st, `${p.short}'nin yeni genel başkanı ${u.name}`, `${p.name} artık bir oyuncu tarafından yönetiliyor.`, 'boost'); }
@@ -203,11 +204,21 @@ function leaveParty(st, uid) {
   const p = st.parties[u.party];
   if (p.leader === uid) {
     if (p.members.length) { p.leader = p.members.shift(); p.leaderName = st.users[p.leader].name; addNews(st, `${p.short}'de liderlik değişti`, `Yeni genel başkan ${p.leaderName}.`, 'info'); }
+    else if (p.userFounded || p.independent) { dissolveParty(st, p); }
     else { p.leader = null; p.human = false; addNews(st, `${p.short} lidersiz kaldı`, 'Parti yönetimini yapay zeka devraldı.', 'info'); }
   } else p.members = p.members.filter(x => x !== uid);
   u.party = null;
   return { ok: true };
 }
+// Oyuncunun kurduğu parti (ya da bağımsız adaylık) boşalınca odadan kalkar.
+// Parti kimlikleri dizideki sıraya bağlı olduğu için kayıt silinmez, "kapandı" olarak işaretlenir ve her yerde gizlenir.
+function dissolveParty(st, p) {
+  p.dissolved = true; p.leader = null; p.human = false; p.members = [];
+  p.promises = []; p.presence = p.presence.map(() => 0); p.momentum = 0; p.recog = 0.01;
+  addNews(st, p.independent ? `${p.name} adaylıktan çekildi` : `${p.name} kapandı`, p.independent ? 'Bağımsız aday yarıştan çekildi.' : 'Partide hiç üye kalmadığı için parti odadan kaldırıldı.', 'scandal');
+  if (st.polls) updatePolls(st, true);
+}
+const alive = p => !p.dissolved;
 function partyOf(st, uid) { const u = st.users[uid]; return u && u.party != null ? st.parties[u.party] : null; }
 function userRole(st, uid) { const p = partyOf(st, uid); if (!p) return 'none'; return p.leader === uid ? 'leader' : 'member'; }
 
@@ -243,7 +254,7 @@ function promiseScore(st, party, pi) {
 function utilities(st, pi, cache) {
   const prov = st.provs[pi];
   return st.parties.map((p, j) => {
-    if (p.independent && p.homeProv !== pi) return -Infinity;
+    if (p.dissolved || (p.independent && p.homeProv !== pi)) return -Infinity;
     const cred = cache ? cache[j] : credibility(p);
     const dist = Math.hypot(p.econ - prov.econ, (p.soc - prov.soc) * 1.2);
     return p.base + 1.5 * Math.log(p.recog) - 2.1 * dist + promiseScore(st, p, pi) * cred
@@ -265,7 +276,7 @@ function updatePolls(st, silent) {
   const cache = st.parties.map(credibility);
   const prov = st.provs.map((_, i) => sharesFor(st, i, cache));
   const nat = nationalShares(st, prov);
-  const shown = nat.map(v => Math.max(0.001, v + G(st) * 0.008 * Math.min(1, v * 8)));
+  const shown = nat.map((v, j) => st.parties[j].dissolved ? 0 : Math.max(0.001, v + G(st) * 0.008 * Math.min(1, v * 8)));
   const sum = shown.reduce((a, b) => a + b, 0);
   st.polls = { prov: prov.map(r => r.map(v => Math.round(v * 10000) / 10000)), nat, shown: shown.map(v => v / sum) };
   if (!silent) st.pollHistory.push({ week: st.week, shares: st.polls.shown.slice() });
@@ -317,7 +328,7 @@ function act(st, uid, a) {
   if (!u || !p) return { ok: false, msg: 'Önce bir partiye katıl.' };
   const budget = { ap: u.ap, role: userRole(st, uid), by: uid };
   const r = actCore(st, p, a, budget);
-  if (r.ok) { p.apSpent = (p.apSpent || 0) + (u.ap - budget.ap); u.ap = budget.ap; updatePolls(st, true); }
+  if (r.ok) { p.apSpent = (p.apSpent || 0) + (u.ap - budget.ap); if (a.prov != null) { u.camp = u.camp || {}; u.camp[a.prov] = (u.camp[a.prov] || 0) + (u.ap - budget.ap); } u.ap = budget.ap; updatePolls(st, true); }
   return r;
 }
 
@@ -356,10 +367,10 @@ function botTurn(st, p, apOverride, staffOnly) {
 function endTurn(st) {
   if (st.phase !== 'campaign') return;
   // botlar tam oynar; oyuncu partilerinde il teşkilatı küçük destek verir (lider pasifse daha fazla)
-  for (const p of st.parties) { if (!p.human) botTurn(st, p); else botTurn(st, p, Math.max(2, BOT_AP - (p.apSpent || 0)), true); p.apSpent = 0; }
+  for (const p of st.parties) { if (p.dissolved) continue; if (!p.human) botTurn(st, p); else botTurn(st, p, Math.max(2, BOT_AP - (p.apSpent || 0)), true); p.apSpent = 0; }
   if (st.salTimer > 0 && --st.salTimer === 0) for (const k of ISSUES) st.salience[k] = 1;
   const r = R(st);
-  const nonIndep = st.parties.filter(p => !p.independent);
+  const nonIndep = st.parties.filter(p => !p.independent && !p.dissolved);
   if (r < 0.55 && st.salTimer === 0) {
     const ev = EVENTS[Math.floor(R(st) * EVENTS.length)];
     for (const k in ev.sal) st.salience[k] = ev.sal[k];
@@ -375,7 +386,7 @@ function endTurn(st) {
   for (const k in st.users) st.users[k].ap = AP_PER_TURN;
   st.week++;
   updatePolls(st);
-  const order = st.polls.shown.map((v, j) => [v, j]).filter(([, j]) => !st.parties[j].independent).sort((a, b) => b[0] - a[0]);
+  const order = st.polls.shown.map((v, j) => [v, j]).filter(([, j]) => !st.parties[j].independent && !st.parties[j].dissolved).sort((a, b) => b[0] - a[0]);
   if (order.length) addNews(st, `Haftanın anketi: ${st.parties[order[0][1]].short} önde`, order.slice(0, 4).map(([v, j]) => `${st.parties[j].short} %${(v * 100).toFixed(1)}`).join(' · '), 'poll');
   if (st.week > st.maxWeeks) st.phase = 'election';
 }
@@ -410,7 +421,7 @@ function runElection(st) {
     r.forEach((s, j) => seats[j] += s); return r;
   });
   // cumhurbaşkanlığı: bağımsızlar aday olamaz
-  const cbRaw = st.parties.map((p, j) => p.independent ? 0 : natShare[j] * (0.8 + 0.4 * p.charisma));
+  const cbRaw = st.parties.map((p, j) => p.independent || p.dissolved ? 0 : natShare[j] * (0.8 + 0.4 * p.charisma));
   const cbSum = cbRaw.reduce((a, b) => a + b, 0);
   const round1 = cbRaw.map(v => v / cbSum);
   const order = round1.map((v, j) => [v, j]).filter(([v]) => v > 0).sort((a, b) => b[0] - a[0]);
@@ -435,7 +446,7 @@ function runElection(st) {
 }
 function coalitionOptions(st, exclude) {
   const r = st.result; exclude = exclude || [];
-  const ids = st.parties.filter(p => !p.independent && r.seats[p.id] > 0 && !exclude.includes(p.id)).map(p => p.id);
+  const ids = st.parties.filter(p => !p.independent && !p.dissolved && r.seats[p.id] > 0 && !exclude.includes(p.id)).map(p => p.id);
   const out = []; const n = ids.length;
   for (let m = 1; m < (1 << n); m++) {
     const set = ids.filter((_, k) => m & (1 << k));
@@ -452,8 +463,8 @@ function newCampaign(st, weeks) {
   st.pollHistory = []; st.result = null;
   for (const k of ISSUES) st.salience[k] = 1; st.salTimer = 0;
   for (const p of st.parties) { p.promises = []; p.presence = p.presence.map(() => 0); p.ap = BOT_AP; p.momentum = 0; p.recog = Math.max(p.recog, 0.75); }
-  for (const k in st.users) st.users[k].ap = AP_PER_TURN;
-  for (const p of st.parties) if (!p.human && !p.independent) botOpeningPromises(st, p);
+  for (const k in st.users) { st.users[k].ap = AP_PER_TURN; st.users[k].camp = {}; }
+  for (const p of st.parties) if (!p.human && !p.independent && !p.dissolved) botOpeningPromises(st, p);
   addNews(st, 'Yeni seçim takvimi başladı', `Sandık ${st.maxWeeks} hafta sonra kurulacak. Seçmen bu kez hükümetin karnesine de bakacak.`, 'info');
   updatePolls(st);
 }
@@ -468,7 +479,7 @@ const API = {
   FISCAL_SPACE, TOTAL_SEATS, THRESHOLD, AP_PER_TURN, CAMPAIGN_WEEKS, MAX_PARTIES,
   buildProvinces, createGame, addUser, foundParty, foundIndependent, joinParty, leaveParty, partyOf, userRole,
   act, endTurn, runElection, newCampaign, updatePolls, addNews, rand, gauss, dhondt, credibility, promiseCost, coalitionOptions,
-  ideologyLabel: E_ideologyLabel, freeColor, sharesFor,
+  ideologyLabel: E_ideologyLabel, freeColor, sharesFor, dissolveParty,
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.Engine = API;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

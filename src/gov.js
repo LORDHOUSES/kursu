@@ -118,10 +118,12 @@ function start(st, govParties) {
     crisis: null, early: false, ended: false,
     lawsThisQ: 0, label: quarterLabel(1),
     presUid: st.parties[r.president].leader || null, talks: {}, referendum: null, constDone: [], localDone: false,
+    mp: {}, free: {}, fires: {}, bills: [], questions: [], inquiries: [],
   };
   const g = st.gov;
   // botun cumhurbaşkanı ise bakanları kendisi seçer
   if (!st.parties[r.president].human) autoMinisters(st);
+  distributeMPs(st);
   computeDeficit(st);
   g.hist.push(snapshot(st));
   const names = govParties.map(j => st.parties[j].short).join(' + ');
@@ -184,40 +186,205 @@ function setBudget(st, patch) {
 
 // ---------- meclis oylaması ----------
 // bill: { kind:'promise'|'reform'|'budget'|'deal'|'gensoru'|'erken', lean, pop, title }
+// Botun/oyuncusu oy vermeyen grubun eğilimi
+function botLean(st, bill, p) {
+  const g = st.gov; const inGov = p ? g.parties.includes(p.id) : false; const econ = p ? p.econ : 0;
+  let s;
+  if (bill.kind === 'gensoru' || bill.kind === 'erken' || bill.kind === 'arastirma') {
+    s = inGov ? -2 + (g.approval < 30 && p && p.id !== g.president ? 1.6 : 0) : 0.8 + (50 - g.approval) * 0.04;
+  } else if (inGov) {
+    s = 2.4 - (bill.kind === 'anayasa' ? 0.6 : 0) - Math.max(0, -(bill.lean || 0) * econ) * 2 - (p.id !== g.president && g.approval < 35 ? 1.2 : 0) - (bill.kind === 'mpbill' && !bill.govBill ? 1.4 : 0);
+  } else {
+    s = -1.2 - (bill.kind === 'anayasa' ? 0.6 : 0) + (bill.pop || 0) * 1.4 - Math.abs((bill.lean || 0) - econ) * 0.8 + (bill.kind === 'deal' ? 1 : 0) - (bill.kind === 'budget' ? 1.5 : 0);
+  }
+  const pr = 1 / (1 + Math.exp(-s));
+  return R(st) < pr ? 'evet' : (R(st) < 0.2 ? 'cekimser' : 'hayir');
+}
+// choices: { party: { [partiId]: grup kararı }, mp: { [uid]: vekilin kendi oyu } }
+// Eski biçim ({ [partiId]: oy }) de kabul edilir.
 function vote(st, bill, choices) {
   const r = st.result, g = st.gov;
+  choices = choices || {};
+  const partyC = choices.party || (choices.mp ? {} : choices), mpC = choices.mp || {};
   const rows = [];
   let yes = 0, no = 0, abst = 0;
+  const add = (c, n) => { if (c === 'evet') yes += n; else if (c === 'hayir') no += n; else abst += n; };
+  g.mp = g.mp || {}; g.free = g.free || {}; g.fires = g.fires || {};
   st.parties.forEach(p => {
     const seats = r.seats[p.id]; if (!seats) return;
-    let choice;
-    if (choices && choices[p.id]) choice = choices[p.id];
-    else {
-      const inGov = g.parties.includes(p.id);
-      let s;
-      if (bill.kind === 'gensoru' || bill.kind === 'erken') {
-        s = inGov ? -2 + (g.approval < 30 && p.id !== g.president ? 1.6 : 0) : 0.8 + (50 - g.approval) * 0.04;
-      } else if (inGov) {
-        s = 2.4 - (bill.kind === 'anayasa' ? 0.6 : 0) - Math.max(0, -(bill.lean || 0) * p.econ) * 2 - (p.id !== g.president && g.approval < 35 ? 1.2 : 0);
-      } else {
-        s = -1.2 - (bill.kind === 'anayasa' ? 0.6 : 0) + (bill.pop || 0) * 1.4 - Math.abs((bill.lean || 0) - p.econ) * 0.8 + (bill.kind === 'deal' ? 1 : 0) - (bill.kind === 'budget' ? 1.5 : 0);
+    const members = Object.keys(g.mp).filter(u => g.mp[u].party === p.id && st.users[u]);
+    if (p.human && members.length) {
+      const group = partyC[p.id] || null;
+      const fallback = group || botLean(st, bill, p);
+      let fireSeats = 0; const mem = [];
+      let used = 0;
+      for (const u of members) {
+        const w = g.mp[u].w; used += w;
+        const c = mpC[u] || fallback;
+        const fire = !!group && c !== group;
+        if (fire) { fireSeats += w; g.fires[u] = (g.fires[u] || 0) + 1; }
+        add(c, w); mem.push({ uid: u, name: st.users[u].name, w, c, fire, own: !!mpC[u] });
       }
-      const pr = 1 / (1 + Math.exp(-s));
-      choice = R(st) < pr ? 'evet' : (R(st) < 0.2 ? 'cekimser' : 'hayir');
+      if (seats > used) add(fallback, seats - used);
+      rows.push({ party: p.id, choice: group || fallback, group: !!group, seats, rebels: fireSeats, members: mem });
+    } else {
+      const choice = partyC[p.id] || botLean(st, bill, p);
+      const rebels = Math.round(seats * R(st) * 0.04);
+      add(choice, seats - rebels); add(choice === 'evet' ? 'hayir' : 'evet', rebels);
+      rows.push({ party: p.id, choice, seats, rebels });
     }
-    // grup disiplini: küçük firelerle
-    const rebels = p.human ? 0 : Math.round(seats * R(st) * 0.04);
-    const main = seats - rebels;
-    const add = (c, n) => { if (c === 'evet') yes += n; else if (c === 'hayir') no += n; else abst += n; };
-    add(choice, main); add(choice === 'evet' ? 'hayir' : 'evet', rebels);
-    rows.push({ party: p.id, choice, seats, rebels });
   });
+  for (const u of Object.keys(g.free)) {
+    if (!st.users[u] || !g.free[u]) continue;
+    const c = mpC[u] || botLean(st, bill, null);
+    add(c, g.free[u]);
+    rows.push({ party: null, free: true, uid: u, name: st.users[u].name, choice: c, seats: g.free[u], rebels: 0 });
+  }
   const need = bill.kind === 'erken' || bill.kind === 'anayasa' ? 360 : bill.kind === 'gensoru' ? 301 : 0;
   const passed = need ? yes >= need : yes > no;
   const v = { title: bill.title, kind: bill.kind, yes, no, abst, passed, rows, q: g.q, need };
   g.votes.unshift(v); if (g.votes.length > 30) g.votes.pop();
-  news(st, `Meclis: "${bill.title}" ${passed ? 'kabul edildi' : 'reddedildi'}`, `${yes} evet, ${no} hayır, ${abst} çekimser.${need ? ' Gereken: ' + need + '.' : ''}`, passed ? 'boost' : 'scandal');
+  const fires = rows.filter(x => x.rebels && x.members).map(x => `${st.parties[x.party].short} grubunda ${x.members.filter(m => m.fire).map(m => m.name).join(', ')} fire verdi`).join('. ');
+  news(st, `Meclis: "${bill.title}" ${passed ? 'kabul edildi' : 'reddedildi'}`, `${yes} evet, ${no} hayır, ${abst} çekimser.${need ? ' Gereken: ' + need + '.' : ''}${fires ? ' ' + fires + '.' : ''}`, passed ? 'boost' : 'scandal');
   return v;
+}
+
+// ---------- vekillik: sandalyeleri partideki oyunculara böl ----------
+function mpProv(st, uid, pid) {
+  const r = st.result, u = st.users[uid];
+  const camp = (u && u.camp) || {};
+  let best = -1, bv = -1;
+  st.provs.forEach((q, i) => { if (r.provSeats[i][pid] > 0) { const v = (camp[i] || 0) * 1000 + r.provSeats[i][pid]; if (v > bv) { bv = v; best = i; } } });
+  return best >= 0 ? best : null;
+}
+function distributeMPs(st) {
+  const g = st.gov, r = st.result; if (!g) return;
+  const old = g.mp || {}; g.mp = {}; g.free = g.free || {};
+  for (const p of st.parties) {
+    const S = r.seats[p.id] || 0;
+    const hum = [p.leader, ...p.members].filter(u => u && st.users[u]);
+    if (!S || !p.human || !hum.length || p.dissolved) continue;
+    const base = Math.floor(S / hum.length); const rem = S - base * hum.length;
+    hum.forEach((u, i) => { g.mp[u] = { party: p.id, w: base + (i < rem ? 1 : 0), prov: old[u] && old[u].party === p.id && old[u].prov != null ? old[u].prov : mpProv(st, u, p.id) }; });
+  }
+  for (const u of Object.keys(g.free)) if (st.users[u] && g.free[u] > 0) g.mp[u] = { party: null, w: g.free[u], prov: old[u] ? old[u].prov : null, free: true };
+}
+// Vekil partiden ayrılınca sandalyelerini yanında götürür
+function mpLeave(st, uid, pid, reason) {
+  const g = st.gov; if (!g || !g.mp || !g.mp[uid] || g.mp[uid].party !== pid) return 0;
+  const n = g.mp[uid].w; const r = st.result;
+  r.seats[pid] = Math.max(0, (r.seats[pid] || 0) - n);
+  g.free[uid] = (g.free[uid] || 0) + n;
+  const p = st.parties[pid];
+  news(st, reason === 'ihrac' ? `${st.users[uid].name}, ${p.short}'den ihraç edildi` : `${st.users[uid].name}, ${p.short}'den istifa etti`, `${n} sandalyelik oy gücüyle bağımsız vekil oldu. ${p.short} artık ${r.seats[pid]} sandalye.`, 'scandal');
+  return n;
+}
+function mpJoin(st, uid, pid) {
+  const g = st.gov; if (!g || !g.free || !g.free[uid]) return 0;
+  const n = g.free[uid]; delete g.free[uid];
+  st.result.seats[pid] = (st.result.seats[pid] || 0) + n;
+  news(st, `${st.users[uid].name}, ${st.parties[pid].short}'ye geçti`, `${n} sandalyelik oy gücü ${st.parties[pid].short}'ye eklendi. ${st.parties[pid].short} artık ${st.result.seats[pid]} sandalye.`, 'boost');
+  return n;
+}
+function seatTotal(st) { const g = st.gov; return st.result.seats.reduce((a, b) => a + b, 0) + Object.values((g && g.free) || {}).reduce((a, b) => a + b, 0); }
+
+// ---------- vekil önergeleri ----------
+const MP_BILLS = [
+  { id: 'm1', t: 'Emekliye bayram ikramiyesini artırma kanun teklifi', d: 'Emekliler sevinir, bütçe yükü artar.', lean: -0.4, pop: 0.9, fx: { appr: 3, spendCut: -0.3 } },
+  { id: 'm2', t: 'Sokak hayvanlarını koruma kanun teklifi', d: 'Kamuoyunda geniş destek görür.', lean: -0.2, pop: 0.5, fx: { appr: 1 } },
+  { id: 'm3', t: 'Sosyal medya düzenlemesi kanun teklifi', d: 'Tartışmalı: güvenliği artırır, özgürlük kaygısı doğurur.', lean: 0.3, pop: -0.2, fx: { conf: -2, appr: -1 } },
+  { id: 'm4', t: 'Öğrenci yurtlarına ücretsiz internet kanun teklifi', d: 'Gençler memnun, maliyeti düşük.', lean: -0.3, pop: 0.7, fx: { appr: 1.5, spendCut: -0.05 } },
+  { id: 'm5', t: 'Küçük esnafa vergi muafiyeti kanun teklifi', d: 'Esnaf rahatlar, vergi geliri azalır.', lean: 0.3, pop: 0.7, fx: { appr: 2, revenue: -0.3 } },
+  { id: 'm6', t: 'Milletvekili maaşlarını dondurma kanun teklifi', d: 'Halk sever, vekiller pek sevmez.', lean: 0, pop: 0.8, fx: { appr: 2 } },
+  { id: 'm7', t: 'İklim kanunu teklifi', d: 'Yatırımcı güveni artar, sanayi kısa vadede yavaşlar.', lean: -0.3, pop: 0.2, fx: { conf: 3, growth: -0.1 } },
+  { id: 'm8', t: 'Kamu ihalelerinde şeffaflık kanun teklifi', d: 'Yolsuzluğa karşı güçlü sinyal.', lean: 0, pop: 0.5, fx: { conf: 4, appr: 1 } },
+];
+const SIG_NEED = 20;
+function mpBillPropose(st, uid, id) {
+  const g = st.gov; const mp = g.mp && g.mp[uid]; const b = MP_BILLS.find(x => x.id === id);
+  if (!mp) return { ok: false, msg: 'Kanun teklifini milletvekilleri verir.' };
+  if (!b) return { ok: false, msg: 'Teklif bulunamadı.' };
+  if (g.bills.some(x => x.bid === id && (x.status === 'imza' || x.status === 'oylamada' || x.status === 'kabul'))) return { ok: false, msg: 'Bu konuda zaten bir teklif var.' };
+  if (g.bills.some(x => x.by === uid && x.status === 'imza')) return { ok: false, msg: 'İmza toplayan bir teklifin zaten var.' };
+  const item = { n: (g.billSeq = (g.billSeq || 0) + 1), bid: id, by: uid, byName: st.users[uid].name, party: mp.party, sigs: { [uid]: mp.w }, status: 'imza', q: g.q };
+  g.bills.push(item);
+  news(st, `${st.users[uid].name} kanun teklifi verdi`, `${b.t}. Meclise gelmesi için ${SIG_NEED} vekil imzası gerekiyor.`, 'info');
+  return { ok: true, item, ready: mp.w >= SIG_NEED };
+}
+function mpBillSign(st, uid, n) {
+  const g = st.gov; const mp = g.mp && g.mp[uid]; const it = g.bills.find(x => x.n === n);
+  if (!mp) return { ok: false, msg: 'Sadece milletvekilleri imza verebilir.' };
+  if (!it || it.status !== 'imza') return { ok: false, msg: 'Bu teklif imzaya açık değil.' };
+  it.sigs[uid] = mp.w;
+  const total = Object.values(it.sigs).reduce((a, b) => a + b, 0);
+  return { ok: true, item: it, ready: total >= SIG_NEED, total };
+}
+function sigTotal(it) { return Object.values(it.sigs).reduce((a, b) => a + b, 0); }
+function mpBillVote(st, n, choices) {
+  const g = st.gov; const it = g.bills.find(x => x.n === n); if (!it) return null;
+  const b = MP_BILLS.find(x => x.id === it.bid);
+  const v = vote(st, { kind: 'mpbill', title: b.t, lean: b.lean, pop: b.pop, govBill: g.parties.includes(it.party) }, choices);
+  it.status = v.passed ? 'kabul' : 'ret';
+  if (v.passed) { applyFx(st, b.fx); computeDeficit(st); }
+  return v;
+}
+const Q_TARGETS = { cb: 'Cumhurbaşkanı', hazine: 'Hazine ve Maliye Bakanı', disisleri: 'Dışişleri Bakanı' };
+function askQuestion(st, uid, target, text) {
+  const g = st.gov; const mp = g.mp && g.mp[uid];
+  if (!mp) return { ok: false, msg: 'Soru önergesini milletvekilleri verir.' };
+  if (!Q_TARGETS[target]) return { ok: false, msg: 'Muhatap seçmelisin.' };
+  if (g.questions.some(x => x.by === uid && x.q === g.q)) return { ok: false, msg: 'Bu çeyrek zaten bir soru önergesi verdin.' };
+  const q = { n: (g.qSeq = (g.qSeq || 0) + 1), by: uid, byName: st.users[uid].name, party: mp.party, target, text, q: g.q, answer: null };
+  g.questions.push(q); if (g.questions.length > 40) g.questions.shift();
+  news(st, `Soru önergesi: ${st.users[uid].name} → ${Q_TARGETS[target]}`, `"${text}"`, 'event');
+  return { ok: true };
+}
+function targetUid(st, target) {
+  const g = st.gov; if (target === 'cb') return g.presUid || st.parties[g.president].leader || null;
+  return g.ministers[target] && g.ministers[target].uid || null;
+}
+function answerQuestion(st, uid, n, text) {
+  const g = st.gov; const q = g.questions.find(x => x.n === n);
+  if (!q || q.answer) return { ok: false, msg: 'Bu soru cevaplanmış ya da yok.' };
+  if (targetUid(st, q.target) !== uid) return { ok: false, msg: 'Bu soru sana sorulmadı.' };
+  q.answer = text; q.answeredBy = st.users[uid].name;
+  news(st, `${Q_TARGETS[q.target]} soru önergesini yanıtladı`, `${q.byName}: "${q.text}" — Yanıt: "${text}"`, 'info');
+  return { ok: true };
+}
+const NPC_ANSWERS = ['Konuyla ilgili çalışmalarımız titizlikle sürmektedir.', 'Gerekli adımlar atılmış olup süreç takip edilmektedir.', 'Bakanlığımız bu konuda kapsamlı bir eylem planı hazırlamıştır.'];
+const INQ_TOPICS = { ekonomi: 'Hayat pahalılığı ve enflasyon', deprem: 'Deprem hazırlığı', ihale: 'Kamu ihalelerindeki usulsüzlük iddiaları', saglik: 'Hastanelerdeki randevu krizi', egitim: 'Eğitimde fırsat eşitsizliği' };
+function inquiryResult(st, topic) {
+  const g = st.gov, e = g.econ;
+  let bad;
+  if (topic === 'ekonomi') bad = e.infl > 30 || e.unemp > 11;
+  else if (topic === 'deprem') bad = !g.projects.some(p => (p.id === 'n9' || p.id === 'l7') && p.status === 'tamam');
+  else if (topic === 'ihale') bad = !g.reformsDone.includes('r5') && R(st) < 0.55;
+  else if (topic === 'saglik') bad = g.spend.saglik < 1.05;
+  else bad = g.spend.egitim < 1.05;
+  return bad;
+}
+function startInquiry(st, topic, by) {
+  const g = st.gov; g.inquiries = g.inquiries || [];
+  g.inquiries.push({ topic, by, q: g.q + 1, done: false });
+  news(st, `Meclis araştırma komisyonu kuruldu: ${INQ_TOPICS[topic]}`, 'Rapor gelecek çeyrek sonunda açıklanacak.', 'event');
+}
+function inquiryVote(st, topic, by, choices) {
+  const v = vote(st, { kind: 'arastirma', title: `Meclis araştırması önergesi: ${INQ_TOPICS[topic]}` }, choices);
+  if (v.passed) startInquiry(st, topic, by);
+  return v;
+}
+function processMotions(st) {
+  const g = st.gov;
+  for (const q of g.questions) if (!q.answer && q.q < g.q) {
+    if (targetUid(st, q.target)) { q.answer = '(yanıtsız bırakıldı)'; g.approval -= 0.8; news(st, `${Q_TARGETS[q.target]} soru önergesini yanıtsız bıraktı`, `${q.byName}: "${q.text}"`, 'scandal'); }
+    else { q.answer = NPC_ANSWERS[Math.floor(R(st) * NPC_ANSWERS.length)]; q.answeredBy = 'Bakanlık'; }
+  }
+  for (const it of (g.inquiries || [])) if (!it.done && it.q === g.q) {
+    it.done = true; it.bad = inquiryResult(st, it.topic);
+    g.approval += it.bad ? -3 : 1;
+    news(st, `Araştırma komisyonu raporu: ${INQ_TOPICS[it.topic]}`, it.bad ? 'Rapor hükümeti ağır şekilde eleştirdi. Muhalefet istifa çağrısı yaptı.' : 'Rapor hükümetin adımlarını yeterli buldu.', it.bad ? 'scandal' : 'boost');
+  }
+  for (const it of g.bills) if (it.status === 'imza' && g.q - it.q >= 3) { it.status = 'düştü'; }
 }
 
 // ---------- vaat projeleri ----------
@@ -363,7 +530,7 @@ function botGovern(st) {
 }
 function botOpposition(st) {
   const g = st.gov;
-  const opp = st.parties.filter(p => !p.human && !p.independent && !g.parties.includes(p.id) && st.result.seats[p.id] > 0);
+  const opp = st.parties.filter(p => !p.human && !p.independent && !p.dissolved && !g.parties.includes(p.id) && st.result.seats[p.id] > 0);
   if (!opp.length) return;
   const loud = opp[Math.floor(R(st) * opp.length)];
   if (g.approval < 45) news(st, `${loud.short} lideri ${loud.leader}: "Bu hükümet ülkeyi yönetemiyor"`, `Enflasyon %${g.econ.infl.toFixed(0)}, işsizlik %${g.econ.unemp.toFixed(1)}.`, 'event');
@@ -466,6 +633,7 @@ function endQuarter(st) {
     news(st, `${g.lastReport.year} yıl sonu raporu`, `Enflasyon %${a.infl.toFixed(1)} → %${b.infl.toFixed(1)}, işsizlik %${b.unemp.toFixed(1)}, büyüme %${b.growth.toFixed(1)}. ${kept}/${g.projects.length} vaat tutuldu.`, 'poll');
   } else g.lastReport = null;
 
+  processMotions(st);
   // yerel seçimler (dönem ortası) ve referandum
   g.lastLocal = null; g.lastRefRes = null;
   if (!g.localDone && g.maxQ >= 8 && g.q === Math.floor(g.maxQ / 2)) g.lastLocal = runLocalElections(st);
@@ -596,7 +764,7 @@ function closeTerm(st) {
   E.newCampaign(st, g.early ? 6 : 8);
 }
 
-const API = { TERM_QUARTERS, SPEND, TAXES, REFORMS, CONST_REFORMS, COUNTRIES, DEALS, proposeConstitution, setRefStance, resolveReferendum, runLocalElections, negotiationPrompt, parseNegotiation, fallbackNegotiation, applyNegotiation, quarterLabel, formGovernment, start, appointMinister, replaceMinister,
+const API = { inquiryVote, MP_BILLS, SIG_NEED, Q_TARGETS, INQ_TOPICS, distributeMPs, mpLeave, mpJoin, seatTotal, mpBillPropose, mpBillSign, mpBillVote, sigTotal, askQuestion, answerQuestion, targetUid, startInquiry, TERM_QUARTERS, SPEND, TAXES, REFORMS, CONST_REFORMS, COUNTRIES, DEALS, proposeConstitution, setRefStance, resolveReferendum, runLocalElections, negotiationPrompt, parseNegotiation, fallbackNegotiation, applyNegotiation, quarterLabel, formGovernment, start, appointMinister, replaceMinister,
   setBudget, computeDeficit, proposePromiseLaw, dealRatify, autoMinisters, playerCands, startLocal, cancelProject, proposeReform, proposeBudget, diplomacy, oppositionMove,
   earlyElectionByPresident, endQuarter, closeTerm, isGov, seatsOf };
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.Gov = API;

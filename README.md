@@ -56,6 +56,14 @@ Motor ve oda dosyaları DOM kullanmaz; aynı kod sunucuda ve tarayıcıdaki antr
 
 Yerelde yapay zekasız test için: `npx wrangler dev -c wrangler.dev.toml`
 
+## v1.2 ile gelenler
+
+- **Ağırlıklı milletvekilliği:** Partinin sandalyeleri partideki oyuncular arasında bölünür (örneğin 120 sandalye, 3 oyuncu → her biri 40 oy). Her vekil kampanyada en çok çalıştığı ilin milletvekili olur.
+- **Bireysel oy, grup kararı ve fire:** Mecliste her vekil kendi oyunu kullanır. Genel başkanın oyu grup kararıdır, ters oy fire sayılır.
+- **Disiplin ve transfer:** Genel başkan üyeyi ihraç edebilir. Partiden ayrılan ya da ihraç edilen vekil sandalyelerini yanında götürür (bağımsız vekil olur), başka partiye geçerse o partinin sandalyesi artar.
+- **Vekil önergeleri:** İmza toplanan kanun teklifleri (20 sandalyelik imza), CB ve bakanlara soru önergesi (1 çeyrekte yanıtlanmazsa hükümet puan kaybeder), meclis araştırması önergesi (komisyon raporu hükümeti sarsabilir).
+- **Boş partiler kalkar:** Oyuncunun kurduğu parti ya da bağımsız adaylık, içinde oyuncu kalmayınca odadan kaldırılır. Başlangıçtaki yapay zeka partileri kalır.
+
 ## Oyun akışı
 
 1. Kullanıcı adıyla giriş → lobi → oda kur ya da kodla katıl (link: `site/#ODAKODU`)

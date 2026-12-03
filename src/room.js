@@ -69,7 +69,8 @@ class Room {
   presLeader(uid) { const g = this.g; if (!g) return false; return g.presUid ? g.presUid === uid : this.st.parties[g.president].leader === uid; }
   isMinister(uid, key) { const g = this.g; return !!g && !!g.ministers[key] && g.ministers[key].uid === uid; }
   onlineCount() { return Object.keys(this.online).filter(k => this.online[k]).length; }
-  humanVoters() { return this.st.parties.filter(p => p.human && p.leader && this.seatsOf(p.id) > 0).map(p => p.id); }
+  humanVoters() { const g = this.g; return g && g.mp ? Object.keys(g.mp).filter(u => this.st.users[u] && g.mp[u].w > 0) : []; }
+  mpOf(uid) { const g = this.g; return g && g.mp ? g.mp[uid] : null; }
 
   publicState() {
     const { provs, rng, ...st } = this.st;
@@ -195,7 +196,8 @@ class Room {
     if (m.t === 'mute') { this.muted[target] = now + Math.max(1, Math.min(60, +m.min || 10)) * 60000; this.toast(uid, `${name} susturuldu.`); this.send(target, { t: 'err', msg: `Oda sahibi seni ${Math.round((this.muted[target] - now) / 60000)} dakika susturdu.` }); }
     else if (m.t === 'unmute') { delete this.muted[target]; this.toast(uid, `${name} artık konuşabilir.`); }
     else if (m.t === 'kick') {
-      if (this.st.users[target].party != null) E.leaveParty(this.st, target);
+      if (this.st.users[target].party != null) { const tp = this.st.parties[this.st.users[target].party]; if (this.g) Gv.mpLeave(this.st, target, tp.id, 'istifa'); E.leaveParty(this.st, target); this.afterDissolve(tp); }
+      if (this.g) { delete this.g.free[target]; Gv.distributeMPs(this.st); }
       if (this.g && this.g.presUid === target) this.g.presUid = null;
       this.banned[target] = true; delete this.online[target]; delete this.ready[target];
       this.send(target, { t: 'kicked' });
@@ -248,7 +250,7 @@ class Room {
   }
   botPost(kind) {
     const st = this.st; if (Math.random() > 0.5) return;
-    const bots = st.parties.filter(p => !p.human && !p.independent && (!st.result || kind === 'campaign' || (kind === 'gov' ? this.g && this.g.parties.includes(p.id) : this.g && !this.g.parties.includes(p.id))));
+    const bots = st.parties.filter(p => !p.human && !p.independent && !p.dissolved && (!st.result || kind === 'campaign' || (kind === 'gov' ? this.g && this.g.parties.includes(p.id) : this.g && !this.g.parties.includes(p.id))));
     if (!bots.length) return;
     const p = bots[Math.floor(Math.random() * bots.length)];
     const tpl = BOT_POSTS[kind][Math.floor(Math.random() * BOT_POSTS[kind].length)];
@@ -256,6 +258,30 @@ class Room {
     const text = tpl.replace('{p}', p.leaderName || p.short).replace('{i}', issue).replace('{inf}', this.g ? this.g.econ.infl.toFixed(0) : '');
     this.feed.push({ id: this.feedSeq++, uid: null, name: p.leaderName || p.short, party: p.id, text, at: Date.now(), likes: [], bot: true });
     if (this.feed.length > 80) this.feed.shift();
+  }
+
+  // Kapanan parti hükümetteyse hükümetten düşer, kalan sandalyesi (varsa) sıfırlanır, bekleyen işleri temizlenir
+  afterDissolve(p) {
+    if (!p || !p.dissolved) return;
+    const g = this.g;
+    if (this.st.result && this.st.result.seats[p.id]) { if (g) g.free = g.free || {}; this.st.result.seats[p.id] = 0; }
+    if (g && g.parties.includes(p.id) && p.id !== g.president) { g.parties = g.parties.filter(j => j !== p.id); E.addNews(this.st, 'Hükümet ortağı dağıldı', `${p.short} kapandığı için hükümetten düştü.`, 'scandal'); }
+    if (this.kurultay[p.id]) delete this.kurultay[p.id];
+    if (this.coal && this.coal.offer && this.coal.offer.includes(p.id)) { this.coal.offer = null; this.coal.answers = {}; this.coal.rejected.push(p.id); }
+    this.dirty();
+  }
+  // ---------- disiplin ----------
+  expel(uid, target, now) {
+    const p = this.party(uid);
+    if (!p || p.leader !== uid) return this.err(uid, 'Partiden ihracı genel başkan yapar.');
+    if (!p.members.includes(target)) return this.err(uid, 'Bu kişi partinin üyesi değil.');
+    if (this.g) Gv.mpLeave(this.st, target, p.id, 'ihrac');
+    E.leaveParty(this.st, target);
+    if (this.g) Gv.distributeMPs(this.st);
+    else E.addNews(this.st, `${this.st.users[target].name}, ${p.short}'den ihraç edildi`, 'Disiplin kurulu kararıyla.', 'scandal');
+    this.send(target, { t: 'err', msg: `${p.short} disiplin kurulu seni partiden ihraç etti.` });
+    if (this.kurultay[p.id]) delete this.kurultay[p.id];
+    this.dirty();
   }
 
   // ---------- kurultay ----------
@@ -301,7 +327,7 @@ class Room {
   // ---------- canlı münazara ----------
   startDebate(now) {
     const st = this.st;
-    const top = st.parties.filter(p => !p.independent).map(p => [st.polls.shown[p.id], p.id]).sort((a, b) => b[0] - a[0]);
+    const top = st.parties.filter(p => !p.independent && !p.dissolved).map(p => [st.polls.shown[p.id], p.id]).sort((a, b) => b[0] - a[0]);
     if (top.length < 2) return;
     const keys = Object.keys(DEBATE_TOPICS).sort(() => Math.random() - 0.5).slice(0, 3);
     this.debateDone[st.term] = true;
@@ -389,7 +415,7 @@ class Room {
     const parsed = Gv.parseNegotiation(raw) || Gv.fallbackNegotiation(this.st, item.cid, item.text);
     const r = Gv.applyNegotiation(this.st, item.cid, parsed);
     const C = Gv.COUNTRIES.find(c => c.id === item.cid);
-    if (r.deal) this.openVote('deal', { c: item.cid, k: r.deal }, `${C.n} ile ${Gv.DEALS[r.deal].t.toLowerCase()}`, this.g.president, now);
+    if (r.deal) this.openVote('deal', { c: item.cid, k: r.deal }, `${C.n} ile ${Gv.DEALS[r.deal].t.toLowerCase()}`, this.g.president, now, item.uid);
     this.send('*', { t: 'talk', c: item.cid, delta: r.delta, deal: r.deal });
     this.dirty(); return this.flush();
   }
@@ -467,23 +493,31 @@ class Room {
 
   // ---------- oylamalar ----------
   lawPending() { return this.pending.filter(p => p.kind === 'promise' || p.kind === 'reform').length; }
-  openVote(kind, arg, title, proposer, now) {
+  openVote(kind, arg, title, proposer, now, byUid) {
     if (this.pending.some(p => p.kind === kind && JSON.stringify(p.arg) === JSON.stringify(arg))) return null;
-    const v = { id: this.voteSeq++, kind, arg, title, proposer, choices: { [proposer]: kind === 'gensoru' || kind === 'erken' ? 'evet' : 'evet' }, deadline: now + this.opts.voteSec * 1000 };
+    const choices = { party: {}, mp: {} };
+    const pp = proposer != null ? this.st.parties[proposer] : null;
+    if (byUid && this.mpOf(byUid)) choices.mp[byUid] = 'evet';
+    if (pp && (!pp.human || (byUid && pp.leader === byUid))) choices.party[proposer] = 'evet';
+    const v = { id: this.voteSeq++, kind, arg, title, proposer, by: byUid || null, choices, deadline: now + this.opts.voteSec * 1000 };
     this.pending.push(v);
-    E.addNews(this.st, `Meclis gündeminde: ${title}`, `${this.st.parties[proposer].short} teklif etti. Oylama ${this.opts.voteSec} saniye sürecek.`, 'info');
+    E.addNews(this.st, `Meclis gündeminde: ${title}`, `${byUid && this.st.users[byUid] ? this.st.users[byUid].name : pp ? pp.short : 'Meclis'} teklif etti. Oylama ${this.opts.voteSec} saniye sürecek.`, 'info');
     this.maybeResolve(v, now);
     this.dirty();
     return v;
   }
   castVote(uid, id, choice, now) {
-    const v = this.pending.find(p => p.id === id); const p = this.party(uid);
+    const v = this.pending.find(p => p.id === id); const mp = this.mpOf(uid);
     if (!v) return this.err(uid, 'Oylama bitti.');
-    if (!p || p.leader !== uid || !this.seatsOf(p.id)) return this.err(uid, 'Grup adına sadece meclisteki partilerin genel başkanı oy verir.');
+    if (!mp) return this.err(uid, 'Sadece milletvekilleri oy kullanır.');
     if (!['evet', 'hayir', 'cekimser'].includes(choice)) return;
-    v.choices[p.id] = choice; this.maybeResolve(v, now); this.dirty();
+    if (!v.choices.mp) v.choices = { party: {}, mp: {} };
+    v.choices.mp[uid] = choice;
+    const p = this.party(uid);
+    if (p && p.leader === uid && mp.party === p.id) v.choices.party[p.id] = choice; // genel başkanın oyu grup kararıdır
+    this.maybeResolve(v, now); this.dirty();
   }
-  maybeResolve(v, now) { if (this.humanVoters().every(j => v.choices[j])) this.resolveVote(v, now); }
+  maybeResolve(v, now) { const on = this.humanVoters().filter(u => this.online[u]); if (on.every(u => v.choices.mp && v.choices.mp[u])) this.resolveVote(v, now); }
   resolveVote(v, now) {
     this.pending = this.pending.filter(p => p !== v);
     const st = this.st, g = this.g; if (!g) return;
@@ -493,6 +527,8 @@ class Room {
       case 'reform': res = Gv.proposeReform(st, v.arg, v.choices); break;
       case 'budget': res = Gv.proposeBudget(st, v.choices); break;
       case 'anayasa': res = Gv.proposeConstitution(st, v.arg, v.choices); break;
+      case 'mpbill': res = Gv.mpBillVote(st, v.arg, v.choices); break;
+      case 'arastirma': res = Gv.inquiryVote(st, v.arg, v.by, v.choices); break;
       case 'deal': res = Gv.dealRatify(st, v.arg.c, v.arg.k, v.choices).vote; break;
       case 'gensoru': res = Gv.oppositionMove(st, 'gensoru', v.proposer, v.choices); break;
       case 'erken': res = Gv.oppositionMove(st, 'erken', v.proposer, v.choices); break;
@@ -514,13 +550,21 @@ class Room {
     const done = r => { if (r && r.ok === false) this.err(uid, r.msg); else { if (r && r.msg) this.toast(uid, r.msg); this.dirty(); } };
     switch (m.t) {
       case 'ping': this.send(uid, { t: 'pong', now }); return;
-      case 'join':
-        if (m.mode === 'found') return done(E.foundParty(st, uid, { name: m.name, short: m.short, color: m.color, econ: m.econ, soc: m.soc }));
-        if (m.mode === 'party') return done(E.joinParty(st, uid, +m.pid));
-        if (m.mode === 'indep') return done(E.foundIndependent(st, uid, { prov: m.prov, econ: m.econ, soc: m.soc }));
-        return;
+      case 'join': {
+        let r;
+        if (m.mode === 'found') r = E.foundParty(st, uid, { name: m.name, short: m.short, color: m.color, econ: m.econ, soc: m.soc });
+        else if (m.mode === 'party') r = E.joinParty(st, uid, +m.pid);
+        else if (m.mode === 'indep') r = E.foundIndependent(st, uid, { prov: m.prov, econ: m.econ, soc: m.soc });
+        else return;
+        if (r && r.ok && this.g && st.result) { while (st.result.seats.length < st.parties.length) st.result.seats.push(0); Gv.mpJoin(st, uid, r.party); Gv.distributeMPs(st); }
+        return done(r);
+      }
       case 'leave': {
-        const p = this.party(uid); const r = E.leaveParty(st, uid);
+        const p = this.party(uid);
+        if (p && this.g) Gv.mpLeave(st, uid, p.id, 'istifa');
+        const r = E.leaveParty(st, uid);
+        this.afterDissolve(p);
+        if (this.g) Gv.distributeMPs(st);
         if (r.ok && this.g && this.g.presUid === uid) this.g.presUid = p && p.leader ? p.leader : null;
         if (p && this.kurultay[p.id]) delete this.kurultay[p.id];
         return done(r);
@@ -549,6 +593,7 @@ class Room {
       case 'post': return this.post(uid, m, now);
       case 'like': return this.like(uid, m);
       case 'kurultay': return this.callKurultay(uid, now);
+      case 'expel': return this.expel(uid, String(m.uid || ''), now);
       case 'kurultayOy': return this.kurultayVote(uid, String(m.cand || ''), now);
       case 'debateAnswer': return this.debateAnswer(uid, m, now);
       case 'debateVote': return this.debateVote(uid, m.side, now);
@@ -572,27 +617,49 @@ class Room {
         if (kind === 'gensoru' || kind === 'erken') {
           if (!myParty || myParty.leader !== uid || !this.seatsOf(myParty.id) || g.parties.includes(myParty.id)) return this.err(uid, 'Önergeyi muhalefet partilerinin genel başkanı verir.');
           if (kind === 'gensoru' && !g.ministers.hazine) return this.err(uid, 'Gensoru verilecek bakan yok.');
-          return void this.openVote(kind, null, kind === 'gensoru' ? `Hazine ve Maliye Bakanı ${g.ministers.hazine.name} hakkında gensoru` : 'Seçimlerin yenilenmesi önergesi', myParty.id, now);
+          return void this.openVote(kind, null, kind === 'gensoru' ? `Hazine ve Maliye Bakanı ${g.ministers.hazine.name} hakkında gensoru` : 'Seçimlerin yenilenmesi önergesi', myParty.id, now, uid);
         }
         if (!this.presLeader(uid)) return this.err(uid, 'Kanun teklifini cumhurbaşkanı verir.');
         if (kind === 'promise' || kind === 'reform') {
           if (g.lawsThisQ + this.lawPending() >= 2) return this.err(uid, 'Bu çeyrekte en fazla 2 kanun teklifi verilebilir.');
-          if (kind === 'promise') { const p = g.projects[+m.arg]; if (!p || p.status !== 'bekliyor' || !p.needsLaw) return this.err(uid, 'Bu vaat için kanun gerekmiyor.'); return void this.openVote('promise', +m.arg, E.PROMISE_BY_ID[p.id].t, g.president, now); }
+          if (kind === 'promise') { const p = g.projects[+m.arg]; if (!p || p.status !== 'bekliyor' || !p.needsLaw) return this.err(uid, 'Bu vaat için kanun gerekmiyor.'); return void this.openVote('promise', +m.arg, E.PROMISE_BY_ID[p.id].t, g.president, now, uid); }
           const rf = Gv.REFORMS.find(x => x.id === m.arg); if (!rf || g.reformsDone.includes(rf.id)) return this.err(uid, 'Reform bulunamadı.');
-          return void this.openVote('reform', rf.id, rf.t, g.president, now);
+          return void this.openVote('reform', rf.id, rf.t, g.president, now, uid);
         }
         if (kind === 'anayasa') {
           const a = Gv.CONST_REFORMS.find(x => x.id === m.arg);
           if (!a || g.constDone.includes(a.id)) return this.err(uid, 'Bu değişiklik zaten yapıldı.');
           if (g.referendum || this.pending.some(p => p.kind === 'anayasa')) return this.err(uid, 'Önce süren anayasa süreci bitmeli.');
-          return void this.openVote('anayasa', a.id, a.t, g.president, now);
+          return void this.openVote('anayasa', a.id, a.t, g.president, now, uid);
         }
-        if (kind === 'budget') { if (g.budgetPassed) return this.err(uid, 'Bu yılın bütçesi zaten kabul edildi.'); return void this.openVote('budget', null, `${Gv.quarterLabel(g.q).slice(0, 4)} yılı bütçe kanunu`, g.president, now); }
+        if (kind === 'budget') { if (g.budgetPassed) return this.err(uid, 'Bu yılın bütçesi zaten kabul edildi.'); return void this.openVote('budget', null, `${Gv.quarterLabel(g.q).slice(0, 4)} yılı bütçe kanunu`, g.president, now, uid); }
         return;
       }
       case 'vote': return this.castVote(uid, +m.id, m.choice, now);
       case 'refStance': { if (!myParty || myParty.leader !== uid) return this.err(uid, 'Partinin tutumunu genel başkan belirler.'); if (!Gv.setRefStance(st, myParty.id, m.s)) return this.err(uid, 'Süren bir referandum yok.'); this.dirty(); return; }
       case 'negotiate': return this.negotiate(uid, m, now);
+      case 'mpBill': {
+        const r = Gv.mpBillPropose(st, uid, txt(m.id, 4)); if (!r.ok) return done(r);
+        if (r.ready) { r.item.status = 'oylamada'; this.openVote('mpbill', r.item.n, Gv.MP_BILLS.find(b => b.id === r.item.bid).t, r.item.party, now, uid); }
+        return done({ ok: true, msg: r.ready ? 'Teklifin yeterli imzayla meclise geldi.' : 'Teklifin imzaya açıldı.' });
+      }
+      case 'sign': {
+        const r = Gv.mpBillSign(st, uid, +m.n); if (!r.ok) return done(r);
+        if (r.ready) { r.item.status = 'oylamada'; this.openVote('mpbill', r.item.n, Gv.MP_BILLS.find(b => b.id === r.item.bid).t, r.item.party, now, r.item.by); }
+        return done({ ok: true, msg: r.ready ? 'İmzalar tamam, teklif meclis gündeminde.' : `İmza verdin (${r.total}/${Gv.SIG_NEED}).` });
+      }
+      case 'question': { if (this.mutedErr(uid, now)) return; return done(Gv.askQuestion(st, uid, txt(m.target, 10), Mod.censor(txt(m.text, 200)).text)); }
+      case 'answer': return done(Gv.answerQuestion(st, uid, +m.n, Mod.censor(txt(m.text, 300)).text));
+      case 'inquiry': {
+        const mp = this.mpOf(uid); const topic = txt(m.topic, 10);
+        if (!mp) return this.err(uid, 'Araştırma önergesini milletvekilleri verir.');
+        if (!Gv.INQ_TOPICS[topic]) return;
+        const key = (mp.party != null ? 'p' + mp.party : uid); g.inqQ = g.inqQ || {};
+        if (g.inqQ[key] === g.q) return this.err(uid, 'Grubun bu çeyrek zaten bir araştırma önergesi verdi.');
+        if ((g.inquiries || []).some(i => i.topic === topic && !i.done)) return this.err(uid, 'Bu konuda süren bir araştırma var.');
+        g.inqQ[key] = g.q;
+        return void this.openVote('arastirma', topic, `Meclis araştırması önergesi: ${Gv.INQ_TOPICS[topic]}`, mp.party, now, uid);
+      }
       case 'start': if (!this.presLeader(uid)) return this.err(uid, 'Yetkin yok.'); return done(Gv.startLocal(st, +m.idx) ? { ok: true, msg: 'Proje başladı.' } : { ok: false, msg: 'Başlatılamadı.' });
       case 'cancel': if (!this.presLeader(uid)) return this.err(uid, 'Yetkin yok.'); return done(Gv.cancelProject(st, +m.idx) ? { ok: true, msg: 'Vaat iptal edildi.' } : { ok: false, msg: 'İptal edilemedi.' });
       case 'appoint': case 'replace': {
@@ -611,7 +678,7 @@ class Room {
         if (!r.ok) return done(r);
         this.toast(uid, r.msg);
         const C = Gv.COUNTRIES.find(x => x.id === c);
-        return void this.openVote('deal', { c, k: a }, `${C.n} ile ${Gv.DEALS[a].t.toLowerCase()}`, g.president, now);
+        return void this.openVote('deal', { c, k: a }, `${C.n} ile ${Gv.DEALS[a].t.toLowerCase()}`, g.president, now, uid);
       }
       case 'opp': {
         if (!myParty || myParty.leader !== uid) return this.err(uid, 'Bunu partinin genel başkanı yapar.');
